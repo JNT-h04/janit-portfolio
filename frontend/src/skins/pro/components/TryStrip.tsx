@@ -8,11 +8,18 @@ import Reveal from './Reveal'
  * right after the hero, where nobody has to discover them by accident.
  */
 export default function TryStrip() {
-  const { runDemo, canRunQuick, openTerminal, quick } = useTryIt()
+  const { runDemo, canRunQuick, quickOff, openTerminal, quick } = useTryIt()
   const { toggle } = useSkin()
 
   const tiles = [
-    {
+    quickOff ? {
+      tone: 'var(--color-coral)',
+      kicker: 'Case study',
+      title: 'See how a model works',
+      body: `${quick?.codename}'s demo is switched off for now. Its page shows what the model does, how well it scores and where it falls short.`,
+      action: 'Read the case study',
+      onClick: runDemo,
+    } : {
       tone: 'var(--color-coral)',
       kicker: canRunQuick ? 'Live · about 5 seconds' : 'Demo',
       title: 'Run a real AI model',
@@ -45,7 +52,7 @@ export default function TryStrip() {
       <Reveal>
         <p className="font-sans text-xs tracking-[0.25em] text-quiet uppercase">Not just a page to read</p>
         <h2 id="try-heading" className="mt-2 font-serif text-[clamp(24px,3vw,32px)] font-semibold text-ink">
-          Everything here really works. Have a go.
+          {quickOff ? 'Have a look around.' : 'Everything here really works. Have a go.'}
         </h2>
       </Reveal>
       <div className="mt-6 grid gap-4 md:grid-cols-3">

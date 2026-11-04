@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import snapshot from '../../../data/profile.snapshot.json'
 import type { Profile } from '../../../api/profile'
+import { PROJECTS } from '../../../data/projects'
 import { bestNote, brief, chipsFor, projectIn, understand, type Context } from './brain'
 
 const profile = snapshot as Profile
@@ -108,9 +109,29 @@ const describeReply = (r: ReturnType<typeof ask>) => {
   }
 }
 
+// The demos can be switched off (all four are, for now), so the cases above are
+// checked with them on: this is about understanding, not about what is online.
+const wasOnline = PROJECTS.map((p) => p.online)
+const setDemos = (on: boolean[]) => PROJECTS.forEach((p, i) => (p.online = on[i]))
+
 describe('NOVA understands what visitors say', () => {
+  beforeAll(() => setDemos(PROJECTS.map((p) => p.slug !== 'alzheimer-xai')))
+  afterAll(() => setDemos(wasOnline))
   it.each(CASES)('%j (on %j) -> %s', (text, ctx, expected) => {
     expect(describeReply(ask(text, ctx))).toBe(expected)
+  })
+})
+
+describe('a switched-off demo is never offered as runnable', () => {
+  beforeAll(() => setDemos(PROJECTS.map(() => false)))
+  afterAll(() => setDemos(wasOnline))
+  it('"try a sample" on FRACTURE says it is off instead of running it', () => {
+    const r = ask('try a sample', onFracture)
+    expect(r.kind).toBe('say')
+    expect(r.say).toMatch(/FRACTURE is switched off/)
+  })
+  it('"try a crack sample" from home does not start a run', () => {
+    expect(ask('try a crack sample', home).kind).toBe('say')
   })
 })
 

@@ -7,7 +7,7 @@ import Honeypot from '../../contact/Honeypot'
 import { useContactForm } from '../../contact/useContactForm'
 import { HAS_API } from '../../config'
 import { useAudience } from '../../audience/audience'
-import { PROJECTS, demoState } from '../../data/projects'
+import { ANY_DEMO_ONLINE, PROJECTS, demoState } from '../../data/projects'
 import { useTerminal } from '../../terminal/context'
 import CountUp from './components/CountUp'
 import Magnetic from './components/Magnetic'
@@ -40,7 +40,9 @@ export default function ProHome() {
         <p className="-mt-2 mb-8 max-w-2xl font-sans text-[15px] leading-relaxed text-quiet">
           {!HAS_API
             ? 'Every project below is a working system with its own demo. This copy of the site is the front end only, so the demos run when the API is started next to it. I have also written down where each one falls short.'
-            : 'Every project below has a demo you can use right now. Try it with your own file and see what the model says. I have also written down where each one falls short, because the numbers should be honest.'}
+            : ANY_DEMO_ONLINE
+              ? 'Every project below has a demo you can use right now. Try it with your own file and see what the model says. I have also written down where each one falls short, because the numbers should be honest.'
+              : 'Every project below is a working system I built and tested. The live demos are switched off for now, so each page has the full write-up instead: what the model does, what it scored and where it falls short.'}
         </p>
         <div className="grid gap-5 md:grid-cols-2">
           {projects.map((p, i) => (
@@ -92,8 +94,8 @@ export default function ProHome() {
                         answering; on the frontend-only copy it counts the demos
                         that exist and says where they run. */}
                     <Stat
-                      n={!HAS_API ? PROJECTS.length : PROJECTS.filter((p) => demoState(p) === 'live').length}
-                      label={!HAS_API ? 'Demos (run locally)' : 'Live demos'}
+                      n={!HAS_API || !ANY_DEMO_ONLINE ? PROJECTS.length : PROJECTS.filter((p) => demoState(p) === 'live').length}
+                      label={!HAS_API ? 'Demos (run locally)' : ANY_DEMO_ONLINE ? 'Live demos' : 'Case studies'}
                       tone="var(--color-amber)"
                     />
                     <Stat

@@ -96,6 +96,13 @@ export function projectIn(text: string): string | undefined {
 
 const project = (slug: string) => PROJECTS.find((p) => p.slug === slug) as Project
 
+/** What NOVA says about the missions as a whole, from the real on/off state. */
+function missionsLine(): string {
+  const live = PROJECTS.filter((p) => p.online).length
+  if (live === 0) return 'Four missions. The demos are switched off for now, but each one has its full write-up: what it does, what it scores and where it falls short.'
+  return `Four missions. ${['None', 'One', 'Two', 'Three', 'All four'][live]} ${live === 1 ? 'is' : 'are'} live, each with a sample you can run with one click.`
+}
+
 // ------------------------------------------------------------------ project Q&A
 // Words that carry no meaning for retrieval.
 const STOP = new Set(
@@ -180,12 +187,12 @@ const RULES: Rule[] = [
   {
     words: has('try', 'run', 'test', 'analy~', 'demo it', 'show me (a|an|one)', 'sample~', 'example~', 'feed'),
     act: (text, _p, ctx) => {
-      const slug = projectIn(text) ?? ctx.page
-      if (!slug) {
-        if (!/sample|example|demo|crack/i.test(text)) return undefined
-        return { kind: 'sample', slug: 'crack-severity', which: severity(text), say: 'Taking you to FRACTURE and feeding it a sample. Stand by.', topic: 'crack-severity' }
-      }
-      if (slug === 'alzheimer-xai') return { kind: 'say', say: 'CORTEX is in maintenance, so there is nothing to run right now. Its write-up is still on the page.', topic: slug }
+      const named = projectIn(text) ?? ctx.page
+      if (!named && !/sample|example|demo|crack/i.test(text)) return undefined
+      const slug = named ?? 'crack-severity'
+      const p = project(slug)
+      if (!p.online) return { kind: 'say', say: `${p.codename} is switched off for now, so there is nothing to run. Its write-up is still on the page.`, topic: slug }
+      if (!named) return { kind: 'sample', slug, which: severity(text), say: 'Taking you to FRACTURE and feeding it a sample. Stand by.', topic: slug }
       const which = severity(text)
       const say = {
         'crack-severity': `Feeding FRACTURE a ${which === 'any' ? 'sample' : which.replace('-', ' ')} photo. Stand by.`,
@@ -256,7 +263,7 @@ const RULES: Rule[] = [
   { words: has('copy', 'clipboard'), act: () => ({ kind: 'copy-email', say: 'Email address copied to your clipboard.' }) },
   { words: has('write', 'send (him )?(a )?message', 'email him', 'mail him', 'message him', 'get in touch'), act: () => ({ kind: 'write', say: 'The form is ready and the cursor is in it. Type away.' }) },
   { words: has('recruiter', 'professional', 'formal', 'clean version', 'other version', 'front door', 'start page'), act: () => ({ kind: 'frontdoor', say: 'The start page has both versions: this one, and a clean recruiter layout. Same projects, same numbers. Tap SWITCH at the top to get there.' }) },
-  { words: has('project~', 'mission~', 'work', 'demo~', 'built', 'portfolio'), act: () => ({ kind: 'goto', section: 'missions', say: 'Four missions. Three are live, and each has a sample you can run with one click.' }) },
+  { words: has('project~', 'mission~', 'work', 'demo~', 'built', 'portfolio'), act: () => ({ kind: 'goto', section: 'missions', say: missionsLine() }) },
   { words: has('skill~', 'stack', 'tech~', 'language~', 'loadout', 'tool~', 'know'), act: (_t, p) => ({ kind: 'goto', section: 'loadout', say: skillsLine(p) }) },
   { words: has('experience~', 'intern~', 'job~', 'worked', 'compan~'), act: (_t, p) => ({ kind: 'goto', section: 'experience', say: experienceLine(p) }) },
   { words: has('stud~', 'college', 'university', 'education', 'cgpa', 'gpa', 'degree', 'vit', 'grade~'), act: (_t, p) => ({ kind: 'goto', section: 'operator', say: educationLine(p) }) },
@@ -271,7 +278,7 @@ function openProject(slug: string): Draft {
   return {
     kind: 'project',
     slug,
-    say: p.online ? `Opening ${p.codename}…` : `Opening ${p.codename}. It is in maintenance, but the write-up is all there.`,
+    say: p.online ? `Opening ${p.codename}…` : `Opening ${p.codename}. Its demo is switched off for now, but the write-up is all there.`,
     topic: slug,
   }
 }

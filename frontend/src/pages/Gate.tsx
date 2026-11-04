@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useState } from 'react'
+import { ANY_DEMO_ONLINE } from '../data/projects'
 import { useSkin } from '../skin/context'
 import type { Skin } from '../skin/context'
 import GateCircuit from './effects/GateCircuit'
@@ -46,7 +47,7 @@ export default function Gate() {
           skin="pro"
           index={0}
           label="Recruiter / Professional"
-          blurb="Clean and easy to skim. My projects, live demos, experience and skills, all in one place."
+          blurb={`Clean and easy to skim. My projects${ANY_DEMO_ONLINE ? ', live demos' : ''}, experience and skills, all in one place.`}
           onChoose={choose}
           onFocus={setFocus}
         >
@@ -78,7 +79,7 @@ export default function Gate() {
   )
 }
 
-const FEATURES = ['Live AI demos you can run', 'A terminal you can type in', 'A talking tour guide']
+const FEATURES = [ANY_DEMO_ONLINE ? 'Live AI demos you can run' : 'Honest write-ups with real numbers', 'A terminal you can type in', 'A talking tour guide']
 
 type ChoiceProps = {
   skin: Skin
@@ -181,7 +182,7 @@ function SysPreview() {
         <div className="mt-1 font-display text-[clamp(22px,3vw,30px)] font-black tracking-wider text-neon [text-shadow:0_0_12px_#00f0ff]">
           JANIT B
         </div>
-        <div className="mt-1 font-mono text-[8px] text-neon/60">ai/ml operator &middot; 4 missions online</div>
+        <div className="mt-1 font-mono text-[8px] text-neon/60">ai/ml operator &middot; 4 missions</div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {['LEXICON', 'FRACTURE', 'ECHO'].map((m) => (
             <div key={m} className="border border-neon/25 bg-panel px-1.5 py-1">

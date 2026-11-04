@@ -22,7 +22,7 @@ export type Focus = (typeof FOCI)[number]
 /**
  * What a card or page header may honestly say about a demo right now.
  *  - 'live'       the backend is there and this demo is switched on
- *  - 'offline'    the demo exists but is switched off at the moment (CORTEX)
+ *  - 'offline'    the demo exists but is switched off at the moment
  *  - 'local-only' this build has no backend at all (the GitHub Pages copy)
  */
 export type DemoState = 'live' | 'offline' | 'local-only'
@@ -40,7 +40,7 @@ export const PROJECTS: Project[] = [
     tagline: 'Drop in a book (PDF, DOCX, EPUB or TXT) and get a summary of every chapter, the key ideas and flashcards to revise with.',
     stack: ['Gemini', 'PyMuPDF', 'FastAPI', 'Streaming'],
     threat: 'LOW',
-    online: true,
+    online: false,
     focus: ['nlp', 'genai'],
   },
   {
@@ -51,7 +51,7 @@ export const PROJECTS: Project[] = [
     // Trained in TensorFlow, served as ONNX (same weights, verified identical labels).
     stack: ['TensorFlow', 'ONNX Runtime', 'ResNet50', 'OpenCV'],
     threat: 'MED',
-    online: true,
+    online: false,
     focus: ['cv'],
   },
   {
@@ -61,8 +61,9 @@ export const PROJECTS: Project[] = [
     tagline: 'Upload a brain MRI slice to see the predicted dementia stage, with a heatmap showing what the model looked at.',
     stack: ['PyTorch', 'ResNet18', 'Grad-CAM'],
     threat: 'MED',
-    // Switched off for now (CORTEX_ENABLED in the backend settings): its
-    // weights live outside the repo and it is the heaviest model to host.
+    // Its weights live outside the repo and it is the heaviest model to host
+    // (CORTEX_ENABLED in the backend settings), so it stays off even when the
+    // others are switched back on.
     online: false,
     focus: ['cv', 'health'],
   },
@@ -73,10 +74,14 @@ export const PROJECTS: Project[] = [
     tagline: 'Upload a meeting recording and get clean minutes back: who said what, a summary, the decisions and the action items.',
     stack: ['Gemini', 'FastAPI', 'background jobs'],
     threat: 'HIGH',
-    online: true,
+    online: false,
     focus: ['audio', 'nlp', 'genai'],
   },
 ]
+
+/** Whether any demo is switched on. All four are off for now (4 Nov 2026):
+ *  set `online` back to true above to bring one back. */
+export const ANY_DEMO_ONLINE = PROJECTS.some((p) => p.online)
 
 export const findProject = (slug: string) => PROJECTS.find((p) => p.slug === slug)
 

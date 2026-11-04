@@ -20,6 +20,8 @@ export function useTryIt() {
   const terminal = useTerminal()
   const quick = findProject(QUICK_DEMO)
   const canRunQuick = !!quick && demoState(quick) === 'live'
+  /** The quick demo is switched off, so buttons offer its write-up instead. */
+  const quickOff = !!quick && !quick.online
 
   /** Open the quick demo and run one of its samples, no upload needed. */
   const runDemo = useCallback(() => {
@@ -36,5 +38,5 @@ export function useTryIt() {
 
   const openTerminal = useCallback(() => terminal.setOpen(true), [terminal])
 
-  return { runDemo, canRunQuick, openTerminal, quick }
+  return { runDemo, canRunQuick, quickOff, openTerminal, quick }
 }

@@ -7,7 +7,7 @@ import { requestSample, type DemoResult } from '../../../projects/samples'
 import { useTerminal } from '../../../terminal/context'
 import { chipsFor, understand, type Context, type Reply } from './brain'
 import { canListen, canSpeak, hush, listen, speak } from './speech'
-import { PROJECT_INTROS, TOUR, TOUR_END } from './tour'
+import { TOUR, TOUR_END, introFor } from './tour'
 import UfoSprite from './UfoSprite'
 
 const SEEN_KEY = 'janit.nova'
@@ -218,8 +218,9 @@ export default function UfoGuide() {
     if (location.pathname === lastPath.current) return
     lastPath.current = location.pathname
     goHome()
-    if (page && PROJECT_INTROS[page] && waiting !== page) {
-      const t = window.setTimeout(() => say(PROJECT_INTROS[page], { auto: true, chips: chipsFor(page) }), ROUTE_SETTLE_MS - 100)
+    const intro = page && introFor(page)
+    if (page && intro && waiting !== page) {
+      const t = window.setTimeout(() => say(intro, { auto: true, chips: chipsFor(page) }), ROUTE_SETTLE_MS - 100)
       return () => clearTimeout(t)
     }
   }, [location.pathname, page, present, cloaked, step, goHome, say, waiting])
@@ -307,7 +308,7 @@ export default function UfoGuide() {
         }
         case 'project':
           goHome()
-          if (onPage(r.slug)) return say(`You're already in it. ${PROJECT_INTROS[r.slug] ?? ''}`, opts)
+          if (onPage(r.slug)) return say(`You're already in it. ${introFor(r.slug) ?? ''}`, opts)
           navigate(`/projects/${r.slug}`) // the page's own tip follows once it has opened
           break
         case 'sample':

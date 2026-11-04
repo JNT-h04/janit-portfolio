@@ -7,10 +7,17 @@ import { startNovaTour, useTryIt } from '../features/useTryIt'
  * scroll past the demos, the terminal and NOVA thinking it is a page to read.
  */
 export default function TryStrip() {
-  const { runDemo, canRunQuick, openTerminal, quick } = useTryIt()
+  const { runDemo, canRunQuick, quickOff, openTerminal, quick } = useTryIt()
 
   const tiles = [
-    {
+    quickOff ? {
+      color: 'text-acid border-acid/50 hover:bg-acid/10',
+      tag: '○ OFFLINE',
+      title: 'READ A MISSION FILE',
+      body: `${quick?.codename}'s demo is switched off for now. Its file shows what the model does and how well it scores.`,
+      action: 'OPEN FILE',
+      onClick: runDemo,
+    } : {
       color: 'text-acid border-acid/50 hover:bg-acid/10',
       tag: canRunQuick ? '● LIVE' : '○ DEMO',
       title: 'RUN A REAL AI MODEL',
@@ -42,7 +49,11 @@ export default function TryStrip() {
     <section aria-labelledby="try-heading" className="pt-4 pb-6">
       <p className="font-mono text-xs tracking-[0.3em] text-dim">&gt; NOT JUST A PAGE TO READ</p>
       <h2 id="try-heading" className="mt-2 font-display text-xl font-bold tracking-widest text-text sm:text-2xl">
-        EVERYTHING HERE RUNS. <span className="text-acid">TRY IT.</span>
+        {quickOff ? (
+          <>LOOK AROUND. <span className="text-acid">IT ANSWERS.</span></>
+        ) : (
+          <>EVERYTHING HERE RUNS. <span className="text-acid">TRY IT.</span></>
+        )}
       </h2>
       <div className="mt-5 grid gap-4 md:grid-cols-3">
         {tiles.map((t, i) => (

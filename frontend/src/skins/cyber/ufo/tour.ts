@@ -1,3 +1,5 @@
+import { ANY_DEMO_ONLINE, findProject } from '../../../data/projects'
+
 /** The guided tour of the home page: where NOVA flies, and what it says there. */
 export type Step = { target: string; say: string }
 
@@ -8,11 +10,15 @@ export const TOUR: Step[] = [
   },
   {
     target: '#missions h2',
-    say: 'Four missions. Each one is a real system: upload your own file and the model answers live, right here.',
+    say: ANY_DEMO_ONLINE
+      ? 'Four missions. Each one is a real system: upload your own file and the model answers live, right here.'
+      : 'Four missions. Each one is a real system with a full write-up: what the model does, how well it scores and where it falls short.',
   },
   {
     target: '#missions a[href*="/projects/crack-severity"]',
-    say: 'Start with FRACTURE. Pick a sample crack photo and you get a verdict in seconds, with the real timings shown underneath.',
+    say: findProject('crack-severity')?.online
+      ? 'Start with FRACTURE. Pick a sample crack photo and you get a verdict in seconds, with the real timings shown underneath.'
+      : 'Start with FRACTURE. It reads a photo of a crack in concrete and says how serious it is. The demo is switched off for now, but the numbers are all there.',
   },
   {
     target: '#operator h2',
@@ -44,4 +50,13 @@ export const PROJECT_INTROS: Record<string, string> = {
     'CORTEX is in maintenance. Read why its 99% score was fake, and what an honest patient split gives instead.',
   'meeting-assistant':
     'ECHO. Upload a short meeting recording and you get speaker-labelled minutes. It takes about a minute, so stay a while.',
+}
+
+/** NOVA's line for a mission page, which must not offer a demo that is off.
+ *  CORTEX keeps its own intro: it explains why it is off. */
+export function introFor(slug: string): string | undefined {
+  const p = findProject(slug)
+  if (p && !p.online && slug !== 'alzheimer-xai')
+    return `${p.codename}. Its demo is switched off for now. The write-up below explains what it does, how well it scores and where it falls short.`
+  return PROJECT_INTROS[slug]
 }

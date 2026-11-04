@@ -4,6 +4,7 @@ import GlitchText from '../components/GlitchText'
 import MissionCard from '../components/MissionCard'
 import OperatorFile from '../components/OperatorFile'
 import TryStrip from '../components/TryStrip'
+import { ANY_DEMO_ONLINE } from '../data/projects'
 import { useTryIt } from '../features/useTryIt'
 import { Link } from 'react-router-dom'
 import { useAudience } from '../audience/audience'
@@ -58,7 +59,7 @@ export default function Home() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          Built to be used, not just described. Open any project and try it.
+          Built to be used, not just described. {ANY_DEMO_ONLINE ? 'Open any project and try it.' : 'Open any project to see how it works.'}
         </motion.p>
         <motion.div
           className="mt-10 grid grid-cols-2 gap-3 text-center font-mono text-sm sm:flex sm:flex-wrap sm:gap-4 sm:text-base"

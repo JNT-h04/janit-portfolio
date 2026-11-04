@@ -181,7 +181,7 @@ function CyberNav() {
  * goes, because 'operator' and 'loadout' mean nothing to someone new.
  */
 function CyberMenu({ onClose }: { onClose: () => void }) {
-  const { runDemo, canRunQuick, openTerminal } = useTryIt()
+  const { runDemo, canRunQuick, quickOff, openTerminal } = useTryIt()
   const then = (fn: () => void) => () => {
     onClose()
     fn()
@@ -215,8 +215,8 @@ function CyberMenu({ onClose }: { onClose: () => void }) {
       >
         <p className={heading}>// TRY SOMETHING</p>
         <button onClick={then(runDemo)} className={row}>
-          <span className="text-acid">&#9654; {canRunQuick ? 'run a live AI model' : 'open a demo'}</span>
-          <span className="text-xs text-dim">one tap, real result</span>
+          <span className="text-acid">&#9654; {canRunQuick ? 'run a live AI model' : quickOff ? 'read a mission file' : 'open a demo'}</span>
+          <span className="text-xs text-dim">{quickOff ? 'how it works' : 'one tap, real result'}</span>
         </button>
         <button onClick={then(startNovaTour)} className={row}>
           <span className="text-acid">&#9654; take the guided tour</span>
