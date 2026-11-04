@@ -7,9 +7,8 @@ import Honeypot from '../../contact/Honeypot'
 import { useContactForm } from '../../contact/useContactForm'
 import { HAS_API } from '../../config'
 import { useAudience } from '../../audience/audience'
-import { ANY_DEMO_ONLINE, PROJECTS, demoState } from '../../data/projects'
+import { ANY_DEMO_ONLINE } from '../../data/projects'
 import { useTerminal } from '../../terminal/context'
-import CountUp from './components/CountUp'
 import Magnetic from './components/Magnetic'
 import Marquee from './components/Marquee'
 import ProjectCard from './components/ProjectCard'
@@ -84,29 +83,6 @@ export default function ProHome() {
                 </div>
               </Reveal>
             </div>
-
-            {/* Every figure here is counted from the real data on this page,
-                not typed in by hand, so none of it can quietly go stale. */}
-            <Reveal delay={0.12}>
-              <dl className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    <Stat n={PROJECTS.length} label="Projects" tone="var(--color-coral)" />
-                    {/* On a build with a backend this counts the demos actually
-                        answering; on the frontend-only copy it counts the demos
-                        that exist and says where they run. */}
-                    <Stat
-                      n={!HAS_API || !ANY_DEMO_ONLINE ? PROJECTS.length : PROJECTS.filter((p) => demoState(p) === 'live').length}
-                      label={!HAS_API ? 'Demos (run locally)' : ANY_DEMO_ONLINE ? 'Live demos' : 'Case studies'}
-                      tone="var(--color-amber)"
-                    />
-                    <Stat
-                      n={profile.skills.reduce((t, g) => t + g.items.length, 0)}
-                      label="Tools used"
-                      tone="var(--color-violet)"
-                    />
-                    <Stat n={profile.experience.length} label="Internship" tone="#c2459b" />
-              </dl>
-            </Reveal>
-
           </Section>
 
           <Section id="skills" title="Skills" kicker="My toolkit" number="03">
@@ -361,20 +337,6 @@ function ContactForm({ profile }: { profile: Profile }) {
         )}
       </div>
     </form>
-  )
-}
-
-function Stat({ n, label, tone }: { n: number; label: string; tone: string }) {
-  return (
-    <div
-      className="paper-card px-4 py-3.5"
-      style={{ boxShadow: `0 10px 26px -18px ${tone}` }}
-    >
-      <dt className="font-serif text-[30px] leading-none font-semibold" style={{ color: tone }}>
-        <CountUp to={n} />
-      </dt>
-      <dd className="mt-1.5 font-sans text-xs tracking-wide text-quiet">{label}</dd>
-    </div>
   )
 }
 

@@ -5,7 +5,7 @@
   "tagline": "I build AI that people can actually use, not just models that look good in a notebook.",
   "about": [
     "I'm in my final year of Computer Science at VIT Chennai, specialising in AI and Machine Learning. I like owning a project from start to finish: cleaning the data, training the model, putting it behind an API and building the screen someone finally clicks on.",
-    "That last step is my favourite part. A model only matters once a real person can open it, drop in their own file and get a useful answer back. Every project on this site works that way, so go ahead and try them."
+    "That last step is my favourite part. A model only matters once a real person can open it, drop in their own file and get a useful answer back. Every project on this site was built that way."
   ],
   "highlights": [
     "I've trained and fine tuned deep learning models (ResNet50, LSTMs, transformers) for images, audio and time series.",

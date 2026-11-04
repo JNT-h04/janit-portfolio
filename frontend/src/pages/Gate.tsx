@@ -182,7 +182,7 @@ function SysPreview() {
         <div className="mt-1 font-display text-[clamp(22px,3vw,30px)] font-black tracking-wider text-neon [text-shadow:0_0_12px_#00f0ff]">
           JANIT B
         </div>
-        <div className="mt-1 font-mono text-[8px] text-neon/60">ai/ml operator &middot; 4 missions</div>
+        <div className="mt-1 font-mono text-[8px] text-neon/60">ai/ml operator</div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {['LEXICON', 'FRACTURE', 'ECHO'].map((m) => (
             <div key={m} className="border border-neon/25 bg-panel px-1.5 py-1">
