@@ -13,10 +13,14 @@ export type Project = {
   threat: 'LOW' | 'MED' | 'HIGH' // how heavy the model is; shown on the card
   online: boolean // false while a demo is switched off at the backend
   focus: Focus[] // what kind of work it shows; a tailored link (?focus=) sorts by it
+  /** No live demo by design: the page is the write-up and the code is on GitHub. */
+  writeup?: true
+  /** The public repository, linked from the project page. */
+  repo?: string
 }
 
 /** The areas a tailored link can ask to see first: ?for=acme&focus=nlp */
-export const FOCI = ['nlp', 'cv', 'audio', 'health', 'genai'] as const
+export const FOCI = ['nlp', 'cv', 'audio', 'health', 'genai', 'tabular'] as const
 export type Focus = (typeof FOCI)[number]
 
 /**
@@ -24,10 +28,12 @@ export type Focus = (typeof FOCI)[number]
  *  - 'live'       the backend is there and this demo is switched on
  *  - 'offline'    the demo exists but is switched off at the moment
  *  - 'local-only' this build has no backend at all (the GitHub Pages copy)
+ *  - 'writeup'    there is no demo to run, by design; the page is the write-up
  */
-export type DemoState = 'live' | 'offline' | 'local-only'
+export type DemoState = 'live' | 'offline' | 'local-only' | 'writeup'
 
 export function demoState(project: Project): DemoState {
+  if (project.writeup) return 'writeup'
   if (!HAS_API) return 'local-only'
   return project.online ? 'live' : 'offline'
 }
@@ -77,9 +83,23 @@ export const PROJECTS: Project[] = [
     online: false,
     focus: ['audio', 'nlp', 'genai'],
   },
+  {
+    slug: 'fraud-detection',
+    codename: 'SENTINEL',
+    title: 'Credit-Card Fraud Detection',
+    tagline: 'Boosted-tree models that flag fraud in 284,807 card transactions, tested the way a fraud team would: on a later time period, judged on precision and recall.',
+    stack: ['XGBoost', 'LightGBM', 'scikit-learn', 'pandas'],
+    threat: 'LOW',
+    // A model for a bank's transaction stream has nothing a visitor could
+    // upload, so this one is a write-up with its numbers, not a demo.
+    online: false,
+    writeup: true,
+    repo: 'https://github.com/JNT-h04/fraud-detection-xgboost-lightgbm',
+    focus: ['tabular'],
+  },
 ]
 
-/** Whether any demo is switched on. All four are off for now (4 Nov 2026):
+/** Whether any demo is switched on. All of them are off for now (4 Nov 2026):
  *  set `online` back to true above to bring one back. */
 export const ANY_DEMO_ONLINE = PROJECTS.some((p) => p.online)
 

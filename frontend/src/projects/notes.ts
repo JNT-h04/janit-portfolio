@@ -126,3 +126,51 @@ export const ECHO_NOTES: Note[] = [
     body: 'The file is deleted from Google when the job ends, and never touches this server’s disk.',
   },
 ]
+
+export const SENTINEL_NOTES: Note[] = [
+  {
+    label: 'This model',
+    body: 'XGBoost with a square-root class weight, chosen on a validation period and then run once on the test period: the latest 56,746 transactions, 74 of them fraud. It raises about 62 alerts, 56 of them real fraud, so it catches 56 of the 74 frauds with 90% precision and stops 66% of the fraud amount. Numbers are the mean of 5 seeds.',
+    table: {
+      caption: 'Held-out test period, mean of 5 seeds',
+      head: ['Model', 'Precision', 'Recall', 'PR-AUC'],
+      rows: [
+        ['"Everything is legit"', '0', '0', '0.001'],
+        ['Logistic regression', '0.94', '0.66', '0.757'],
+        ['LightGBM', '0.88', '0.72', '0.791'],
+        ['XGBoost (shipped)', '0.90', '0.75', '0.798'],
+      ],
+      shipped: 3,
+    },
+  },
+  {
+    label: 'Why not accuracy',
+    body: 'Only 0.17% of the transactions are fraud, so answering "legit" every time scores 99.87% accuracy and catches nothing. Every model in the table rounds to 99.9% accuracy, which is why precision, recall and PR-AUC are the numbers that count.',
+  },
+  {
+    label: 'The leakage story',
+    body: 'The data is split by time: train on the earliest 60%, tune on the next 20%, test on the latest 20%. A random split would report PR-AUC 0.877 instead of 0.798, because it mixes transactions from the same fraud bursts into training and test, and hides the drift a deployed model would face.',
+  },
+  {
+    label: 'What did not work',
+    body: 'Hand-built features (time of day, amount flags, activity in the last minute and hour) did not beat the raw ones; they landed within 0.01 PR-AUC. Weighting each fraud 500 times, the textbook fix for imbalance, was the worst option: the trees overfit the few training frauds. A softer weight or mild undersampling worked best.',
+  },
+  {
+    label: 'The threshold is a business choice',
+    body: 'The cut-off was picked on the validation period to maximise F1. Pushing recall from 75% to 80% drops precision from 0.90 to 0.40, so each extra fraud caught costs about 6 false alarms. A real team would pick it from how many alerts its analysts can check per day.',
+  },
+  {
+    label: 'Limits',
+    body: 'It is a public dataset of two days of European card transactions with the features hidden behind PCA, and it has no card or customer ID, so the strongest real fraud signals (per-card spending patterns) cannot be built. 74 test frauds is a small sample: the 95% interval on PR-AUC runs from 0.71 to 0.88.',
+    warn: true,
+  },
+]
+
+/** Every project's notes by slug, for the project pages and for NOVA's answers. */
+export const NOTES_BY_SLUG: Record<string, Note[]> = {
+  'crack-severity': FRACTURE_NOTES,
+  'alzheimer-xai': CORTEX_NOTES,
+  'book-summarizer': LEXICON_NOTES,
+  'meeting-assistant': ECHO_NOTES,
+  'fraud-detection': SENTINEL_NOTES,
+}

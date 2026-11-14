@@ -6,6 +6,8 @@ import { useDocumentTitle } from '../../useDocumentTitle'
 import { COMPLEXITY } from './components/labels'
 import Reveal from './components/Reveal'
 import DemoUnavailable from '../../components/DemoUnavailable'
+import HonestNotes from './components/HonestNotes'
+import { NOTES_BY_SLUG } from '../../projects/notes'
 import CortexPanel from './demos/CortexPanel'
 import EchoPanel from './demos/EchoPanel'
 import FracturePanel from './demos/FracturePanel'
@@ -48,7 +50,7 @@ export default function ProProjectPage() {
           <Fact label="Status">
             <span className="inline-flex items-center gap-1.5">
               <span className={`h-1.5 w-1.5 rounded-full ${project.online ? 'bg-coral' : 'bg-quiet/50'}`} />
-              {{ live: 'Live demo below', offline: 'Demo offline', 'local-only': 'Runs locally' }[state]}
+              {{ live: 'Live demo below', offline: 'Demo offline', 'local-only': 'Runs locally', writeup: 'Write-up' }[state]}
             </span>
           </Fact>
           <Fact label="Compute">{COMPLEXITY[project.threat]}</Fact>
@@ -61,20 +63,31 @@ export default function ProProjectPage() {
               ))}
             </span>
           </Fact>
+          {project.repo && (
+            <Fact label="Code">
+              <a href={project.repo} target="_blank" rel="noreferrer" className="text-coral underline-offset-2 hover:underline">
+                GitHub repository
+              </a>
+            </Fact>
+          )}
         </dl>
       </header>
 
       <section className="mt-10">
         <Reveal>
-          <h2 className="mb-1 font-serif text-2xl text-ink">{state === 'live' ? 'Try it' : 'The demo'}</h2>
+          <h2 className="mb-1 font-serif text-2xl text-ink">
+            {state === 'live' ? 'Try it' : state === 'writeup' ? 'Results' : 'The demo'}
+          </h2>
           <p className="mb-6 max-w-2xl font-sans text-[15px] leading-relaxed text-quiet">
             {state === 'live'
               ? 'This is the real system, running against the same backend. Use your own file, or pick one of the provided samples.'
-              : 'The demo runs the real model on your own file. It is not a recording. It needs the API running, which this copy of the site does not have.'}
+              : state === 'writeup'
+                ? 'There is no demo for this one: it is a model for a bank’s transaction stream, so there is nothing for a visitor to upload. These are the measured results, and the full code is on GitHub.'
+                : 'The demo runs the real model on your own file. It is not a recording. It needs the API running, which this copy of the site does not have.'}
           </p>
         </Reveal>
 
-        {Panel && state !== 'live' ? (
+        {state === 'writeup' ? null : Panel && state !== 'live' ? (
           <DemoUnavailable
             slug={project.slug}
             theme="paper"
@@ -88,6 +101,14 @@ export default function ProProjectPage() {
             <p className="mt-2 font-sans text-sm text-quiet">
               {project.title} does not have a working demo on this site yet.
             </p>
+          </div>
+        )}
+
+        {/* A live demo shows its own notes; anything else shows them here, so the
+            write-up is never missing when the demo is. */}
+        {state !== 'live' && NOTES_BY_SLUG[project.slug] && (
+          <div className={state === 'writeup' ? '' : 'mt-8'}>
+            <HonestNotes notes={NOTES_BY_SLUG[project.slug]} />
           </div>
         )}
       </section>

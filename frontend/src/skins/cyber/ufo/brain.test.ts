@@ -14,6 +14,7 @@ const onFracture: Context = { page: 'crack-severity' }
 const onLexicon: Context = { page: 'book-summarizer' }
 const onEcho: Context = { page: 'meeting-assistant' }
 const onCortex: Context = { page: 'alzheimer-xai' }
+const onSentinel: Context = { page: 'fraud-detection' }
 
 const CASES: Case[] = [
   // opening projects, however it is said or misheard
@@ -31,6 +32,9 @@ const CASES: Case[] = [
   ['the meeting recording thing', home, 'project:meeting-assistant'],
   ['open cortex', home, 'project:alzheimer-xai'],
   ['the alzheimer one', home, 'project:alzheimer-xai'],
+  ['open sentinel', home, 'project:fraud-detection'],
+  ['the fraud detection one', home, 'project:fraud-detection'],
+  ['open sentinal', home, 'project:fraud-detection'],
   // near-misses that must NOT open a project
   ['open each one', home, 'say'],
   ['what is the context', home, 'say'],
@@ -45,11 +49,13 @@ const CASES: Case[] = [
   ['try a crack sample', home, 'sample:crack-severity:any'],
   ['test lexicon', home, 'sample:book-summarizer:any'],
   ['try it', onCortex, 'say'],
+  ['try it', onSentinel, 'say'],
   // navigation
   ['next project', onFracture, 'project:alzheimer-xai'],
   ['next project', home, 'project:book-summarizer'],
   ['previous project', onFracture, 'project:book-summarizer'],
-  ['previous project', onLexicon, 'project:meeting-assistant'],
+  ['previous project', onLexicon, 'project:fraud-detection'],
+  ['next project', onSentinel, 'project:book-summarizer'],
   ['go back', onFracture, 'back'],
   ['scroll down', home, 'scroll:down'],
   ['scroll up', home, 'scroll:up'],
@@ -109,7 +115,7 @@ const describeReply = (r: ReturnType<typeof ask>) => {
   }
 }
 
-// The demos can be switched off (all four are, for now), so the cases above are
+// The demos can be switched off (all of them are, for now), so the cases above are
 // checked with them on: this is about understanding, not about what is online.
 const wasOnline = PROJECTS.map((p) => p.online)
 const setDemos = (on: boolean[]) => PROJECTS.forEach((p, i) => (p.online = on[i]))
@@ -154,6 +160,17 @@ describe('answers come from the honest notes, never invented', () => {
   it('"is my book stored" on LEXICON answers the privacy note', () => {
     expect(ask('is my book stored?', onLexicon).say).toMatch(/not stored/i)
   })
+  it('"how accurate is it" on SENTINEL quotes the real test numbers', () => {
+    const r = ask('how accurate is it?', onSentinel)
+    expect(r.say).toContain('SENTINEL')
+    expect(r.say).toMatch(/90% precision/)
+  })
+  it('"why not accuracy" on SENTINEL explains the 99.87%', () => {
+    expect(ask('why not accuracy?', onSentinel).say).toContain('99.87%')
+  })
+  it('"try it" on SENTINEL says there is no demo instead of "switched off"', () => {
+    expect(ask('try it', onSentinel).say).toMatch(/no demo to run/)
+  })
   it('a named project wins over the page you are on', () => {
     expect(ask('how accurate is fracture', onEcho).say).toContain('FRACTURE')
   })
@@ -193,12 +210,12 @@ describe('conversation memory', () => {
 
 describe('helpers', () => {
   it('chips are offered for every page', () => {
-    for (const page of [undefined, 'crack-severity', 'book-summarizer', 'meeting-assistant', 'alzheimer-xai']) {
+    for (const page of [undefined, 'crack-severity', 'book-summarizer', 'meeting-assistant', 'alzheimer-xai', 'fraud-detection']) {
       expect(chipsFor(page).length).toBeGreaterThanOrEqual(3)
     }
   })
   it('every chip on every page is understood as something useful', () => {
-    for (const page of [undefined, 'crack-severity', 'book-summarizer', 'meeting-assistant', 'alzheimer-xai']) {
+    for (const page of [undefined, 'crack-severity', 'book-summarizer', 'meeting-assistant', 'alzheimer-xai', 'fraud-detection']) {
       for (const chip of chipsFor(page)) {
         const r = ask(chip, { page })
         expect(r.say, `${chip} on ${page}`).not.toMatch(/doesn't cover/)

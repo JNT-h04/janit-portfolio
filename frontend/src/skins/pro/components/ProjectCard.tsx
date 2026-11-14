@@ -58,7 +58,7 @@ export default function ProjectCard({ project, index }: { project: Project; inde
             {project.codename}
           </span>
           <span className="font-sans text-xs text-quiet">
-            {{ live: 'Live demo', offline: 'Demo offline', 'local-only': 'Runs locally' }[demoState(project)]}
+            {{ live: 'Live demo', offline: 'Demo offline', 'local-only': 'Runs locally', writeup: 'Write-up' }[demoState(project)]}
           </span>
         </div>
 

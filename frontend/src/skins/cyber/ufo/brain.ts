@@ -1,6 +1,6 @@
 import type { Profile } from '../../../api/profile'
 import { PROJECTS, type Project } from '../../../data/projects'
-import { CORTEX_NOTES, ECHO_NOTES, FRACTURE_NOTES, LEXICON_NOTES, type Note } from '../../../projects/notes'
+import { NOTES_BY_SLUG, type Note } from '../../../projects/notes'
 
 /**
  * NOVA's brain: turns what a visitor types or says into one thing to do.
@@ -46,12 +46,7 @@ export type Context = {
 export type Reply = Action & { chips: string[]; topic?: string; quoted?: string[] }
 type Draft = Action & { topic?: string; quoted?: string[] }
 
-const NOTES: Record<string, Note[]> = {
-  'crack-severity': FRACTURE_NOTES,
-  'alzheimer-xai': CORTEX_NOTES,
-  'book-summarizer': LEXICON_NOTES,
-  'meeting-assistant': ECHO_NOTES,
-}
+const NOTES = NOTES_BY_SLUG
 
 // ------------------------------------------------------------------ matching
 // Whole words by default, so "hi" doesn't fire on "hire". A trailing ~ marks a
@@ -64,6 +59,7 @@ const PROJECT_WORDS: Record<string, RegExp> = {
   'crack-severity': has('fractur~', 'fraction~', 'crack~', 'concrete', 'civil'),
   'alzheimer-xai': has('cortex~', 'alzheimer~', 'mri', 'brain~', 'dementia', 'grad-cam'),
   'meeting-assistant': has('echo~', 'eco', 'ekko', 'meeting~', 'minutes', 'audio', 'record~', 'transcri~'),
+  'fraud-detection': has('sentinel~', 'fraud~', 'xgboost', 'lightgbm', 'credit card', 'credit-card', 'transaction~', 'bank~'),
 }
 
 /** Edit distance, for the codenames a microphone mangles: "fracsure", "lexicun". */
@@ -96,11 +92,16 @@ export function projectIn(text: string): string | undefined {
 
 const project = (slug: string) => PROJECTS.find((p) => p.slug === slug) as Project
 
+export const NUMBER_WORDS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']
+
 /** What NOVA says about the missions as a whole, from the real on/off state. */
 function missionsLine(): string {
   const live = PROJECTS.filter((p) => p.online).length
-  if (live === 0) return 'Four missions. The demos are switched off for now, but each one has its full write-up: what it does, what it scores and where it falls short.'
-  return `Four missions. ${['None', 'One', 'Two', 'Three', 'All four'][live]} ${live === 1 ? 'is' : 'are'} live, each with a sample you can run with one click.`
+  const n = PROJECTS.length
+  const Count = `${NUMBER_WORDS[n] ?? n} missions.`
+  if (live === 0) return `${Count} The demos are switched off for now, but each one has its full write-up: what it does, what it scores and where it falls short.`
+  const which = live === n ? `All ${NUMBER_WORDS[n].toLowerCase()}` : NUMBER_WORDS[live]
+  return `${Count} ${which} ${live === 1 ? 'is' : 'are'} live, each with a sample you can run with one click.`
 }
 
 // ------------------------------------------------------------------ project Q&A
@@ -110,8 +111,9 @@ const STOP = new Set(
 )
 // A kind of question points at the notes that usually answer it.
 const HINTS: [RegExp, string[]][] = [
+  [has('why not accura~', 'not accura~', 'accuracy mean~', 'why is accuracy'), ['why not accuracy']],
   [has('accura~', 'score~', 'good', 'well', 'perform~', 'result~', 'percent', 'precise'), ['model', 'this model', 'the leakage story']],
-  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~', 'trust', 'caveat~', 'fake', 'leak~', 'honest~', 'downside~'), ['limits', 'the leakage story', 'severity labels', 'not structural advice', 'speaker labels are inferred', 'one slice is a hard question']],
+  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~', 'trust', 'caveat~', 'fake', 'leak~', 'honest~', 'downside~'), ['limits', 'the leakage story', 'severity labels', 'not structural advice', 'speaker labels are inferred', 'one slice is a hard question', 'what did not work']],
   [has('stor~', 'privacy', 'private', 'keep', 'kept', 'save~', 'delete~', 'safe'), ['your upload is not stored', 'your recording is not stored']],
   [has('data~', 'train~', 'images', 'patients'), ['model', 'dataset']],
   [has('how', 'work~', 'pipeline', 'process~', 'architecture'), ['how it works', 'how it reads a book', 'how it summarises', 'why a background job', 'grad-cam', 'model']],
@@ -155,6 +157,7 @@ export function chipsFor(page?: string): string[] {
   if (page === 'book-summarizer') return ['Try the sample book', 'How does it work?', 'Is my book stored?', 'Next project']
   if (page === 'meeting-assistant') return ['Try the sample meeting', 'Is my recording stored?', "What's the catch?", 'Next project']
   if (page === 'alzheimer-xai') return ['Why is it offline?', 'Was the 99% fake?', 'Next project', 'Go back']
+  if (page === 'fraud-detection') return ['How accurate is it?', 'Why not accuracy?', "What's the catch?", 'Next project']
   return ['Take the tour', 'Show me the projects', 'Download the résumé', 'How do I contact him?']
 }
 
@@ -191,6 +194,7 @@ const RULES: Rule[] = [
       if (!named && !/sample|example|demo|crack/i.test(text)) return undefined
       const slug = named ?? 'crack-severity'
       const p = project(slug)
+      if (p.writeup) return { kind: 'say', say: `${p.codename} has no demo to run: it is a model for a bank's transaction stream. Its results and the code are on its page.`, topic: slug }
       if (!p.online) return { kind: 'say', say: `${p.codename} is switched off for now, so there is nothing to run. Its write-up is still on the page.`, topic: slug }
       if (!named) return { kind: 'sample', slug, which: severity(text), say: 'Taking you to FRACTURE and feeding it a sample. Stand by.', topic: slug }
       const which = severity(text)
@@ -278,7 +282,7 @@ function openProject(slug: string): Draft {
   return {
     kind: 'project',
     slug,
-    say: p.online ? `Opening ${p.codename}…` : `Opening ${p.codename}. Its demo is switched off for now, but the write-up is all there.`,
+    say: p.online || p.writeup ? `Opening ${p.codename}…` : `Opening ${p.codename}. Its demo is switched off for now, but the write-up is all there.`,
     topic: slug,
   }
 }

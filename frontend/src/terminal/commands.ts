@@ -157,7 +157,7 @@ export const COMMANDS: Record<string, Command> = {
       PROJECTS.map(
         (p, i) =>
           `${c.dim(String(i + 1).padStart(2, '0'))}  ${c.neon(p.codename.padEnd(10))} ${p.title.padEnd(26)} ${
-            p.online ? c.acid('● online') : c.dim('○ offline')
+            p.online ? c.acid('● online') : p.writeup ? c.dim('◆ report') : c.dim('○ offline')
           }`,
       ).join('\n') + `\n\n${c.dim('launch one with')} ${c.hot('open <codename>')}`,
   },

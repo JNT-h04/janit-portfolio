@@ -1,4 +1,5 @@
-import { ANY_DEMO_ONLINE, findProject } from '../../../data/projects'
+import { ANY_DEMO_ONLINE, PROJECTS, findProject } from '../../../data/projects'
+import { NUMBER_WORDS } from './brain'
 
 /** The guided tour of the home page: where NOVA flies, and what it says there. */
 export type Step = { target: string; say: string }
@@ -11,8 +12,8 @@ export const TOUR: Step[] = [
   {
     target: '#missions h2',
     say: ANY_DEMO_ONLINE
-      ? 'Four missions. Each one is a real system: upload your own file and the model answers live, right here.'
-      : 'Four missions. Each one is a real system with a full write-up: what the model does, how well it scores and where it falls short.',
+      ? `${NUMBER_WORDS[PROJECTS.length]} missions. Each one is a real system: upload your own file and the model answers live, right here.`
+      : `${NUMBER_WORDS[PROJECTS.length]} missions. Each one is a real system with a full write-up: what the model does, how well it scores and where it falls short.`,
   },
   {
     target: '#missions a[href*="/projects/crack-severity"]',
@@ -48,6 +49,8 @@ export const PROJECT_INTROS: Record<string, string> = {
     'FRACTURE. Click any sample photo below. The telemetry panel will show exactly how long the model took.',
   'alzheimer-xai':
     'CORTEX is in maintenance. Read why its 99% score was fake, and what an honest patient split gives instead.',
+  'fraud-detection':
+    'SENTINEL. Fraud detection on 284,807 card transactions. No demo here: read how it was tested, and why 99.9% accuracy means nothing.',
   'meeting-assistant':
     'ECHO. Upload a short meeting recording and you get speaker-labelled minutes. It takes about a minute, so stay a while.',
 }
@@ -56,7 +59,7 @@ export const PROJECT_INTROS: Record<string, string> = {
  *  CORTEX keeps its own intro: it explains why it is off. */
 export function introFor(slug: string): string | undefined {
   const p = findProject(slug)
-  if (p && !p.online && slug !== 'alzheimer-xai')
+  if (p && !p.online && !p.writeup && slug !== 'alzheimer-xai')
     return `${p.codename}. Its demo is switched off for now. The write-up below explains what it does, how well it scores and where it falls short.`
   return PROJECT_INTROS[slug]
 }

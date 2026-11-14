@@ -13,7 +13,7 @@ export const HOME = '/home/janit'
 const projectFiles = Object.fromEntries(
   PROJECTS.map((p) => [
     `${p.codename.toLowerCase()}.md`,
-    file(`# ${p.codename} (${p.title})\n\n${p.tagline}\n\nstack: ${p.stack.join(', ')}\nrun it: open ${p.codename.toLowerCase()}`),
+    file(`# ${p.codename} (${p.title})\n\n${p.tagline}\n\nstack: ${p.stack.join(', ')}\n${p.writeup ? 'read it' : 'run it'}: open ${p.codename.toLowerCase()}`),
   ]),
 )
 
