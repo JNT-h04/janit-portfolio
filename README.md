@@ -17,7 +17,7 @@ instead of offering an upload box that cannot answer.
 | LEXICON | Book summarizer | Splits a PDF/DOCX/EPUB/TXT book into chapters and summarises each one, streaming the answer as it is written. |
 | FRACTURE | Crack severity | Classifies a concrete crack photo by severity and explains the likely cause. |
 | CORTEX | Alzheimer MRI | Predicts dementia stage from an MRI slice and shows a Grad-CAM heatmap of what the network looked at. Currently switched off — see below. |
-| ECHO | Meeting assistant | Turns a recording into minutes: speakers, decisions and owners. |
+| ECHO | Meeting assistant | Turns a recording into minutes on open models: who said what, decisions and action items with their timestamps, and answers to questions. |
 
 Each project page carries a "what is honest about this" section written from measured runs, including the
 parts that do not flatter the model — for example CORTEX scores 60.2% on held-out slices and 81.5% when every
@@ -64,15 +64,16 @@ Useful settings (`backend/.env`, all optional):
 
 | Variable | Effect |
 | --- | --- |
-| `GEMINI_API_KEY` | Enables LEXICON and ECHO. Without it they report themselves offline. |
+| `GEMINI_API_KEY` | Enables LEXICON. Without it, it reports itself offline. |
+| `HF_TOKEN` | Lets ECHO download pyannote (accept its terms on Hugging Face first). ECHO also needs its models installed: see `deploy/README.md`. |
 | `RESEND_API_KEY` | Lets the contact form send mail itself (see below). Without it the form opens the visitor's own mail app. |
 | `CORTEX_ENABLED` | `true` brings the Alzheimer demo back; it ships switched off. |
 | `LOAD_MODELS` | `false` skips loading the ML models — much faster restarts, and what the tests use. |
 | `CRACK_MODEL_PATH`, `CORTEX_MODEL_PATH` | Where the model weights live. |
 
 **Model weights are not in this repository.** They are 100–300 MB each, so FRACTURE and CORTEX need their
-checkpoints pointed at by the settings above. The demos that do not need weights (LEXICON, ECHO) only need an
-API key.
+checkpoints pointed at by the settings above. LEXICON only needs an API key. ECHO needs about 6 GB of RAM for
+its models, so it runs from `deploy/Dockerfile.echo` on a bigger host, not on Render's free tier.
 
 ## Tests
 
@@ -98,7 +99,7 @@ Two pieces, deployed separately.
 FRACTURE is served as ONNX instead of TensorFlow and CORTEX is switched off, so the whole service is a few
 hundred megabytes rather than a gigabyte and a half. `render.yaml` is a Blueprint — point Render at this
 repository and it reads every setting from there, except `GEMINI_API_KEY`, which you set in the dashboard to
-switch LEXICON and ECHO on.
+switch LEXICON on.
 
 The model weights are not in this repository. They are published as a [release
 asset](https://github.com/JNT-h04/janit-portfolio/releases/tag/weights-v1) and downloaded once at boot by

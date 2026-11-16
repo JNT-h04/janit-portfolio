@@ -28,7 +28,13 @@ export default function HonestNotes({ notes }: { notes: Note[] }) {
                           <td
                             key={c}
                             className={`py-1 pr-4 ${
-                              c === row.length - 1 ? (r === note.table!.shipped ? 'text-neon' : 'text-hot') : ''
+                              c === row.length - 1 && note.table!.shipped !== undefined
+                                ? r === note.table!.shipped
+                                  ? 'text-neon'
+                                  : 'text-hot'
+                                : c === row.length - 1
+                                  ? 'text-neon'
+                                  : ''
                             }`}
                           >
                             {cell}

@@ -157,6 +157,12 @@ describe('answers come from the honest notes, never invented', () => {
   it('"is my recording stored" on ECHO answers the privacy note', () => {
     expect(ask('is my recording stored?', onEcho).say).toMatch(/not stored/i)
   })
+  it('"how accurate is it" on ECHO quotes the held-out results', () => {
+    expect(ask('how accurate is it?', onEcho).say).toMatch(/AMI|held-out|unseen|never looked/i)
+  })
+  it('"what is the catch" on ECHO is honest about its limits', () => {
+    expect(ask("what's the catch?", onEcho).say).toMatch(/Limits|Gemini/)
+  })
   it('"is my book stored" on LEXICON answers the privacy note', () => {
     expect(ask('is my book stored?', onLexicon).say).toMatch(/not stored/i)
   })
@@ -176,7 +182,7 @@ describe('answers come from the honest notes, never invented', () => {
   })
   it('"what is it built with" lists the real stack', () => {
     const r = ask('what is it built with?', onEcho)
-    expect(r.say).toContain('Gemini')
+    expect(r.say).toContain('faster-whisper')
   })
   it('every quoted sentence exists in the notes', () => {
     const r = ask("what's the catch?", onFracture)

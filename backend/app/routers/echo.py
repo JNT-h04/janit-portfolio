@@ -1,10 +1,12 @@
 """ECHO: upload a meeting recording, then poll a job until the minutes are ready.
 
-Why a job instead of one request: transcribing a 40-minute meeting takes far
-longer than a browser will wait before giving up. So the upload returns a job id
-straight away and a background task does the slow part. The page then asks
-"is job X done yet?" every couple of seconds. That pattern has a name:
-**job submission + status polling**, and it is how every long AI task is served.
+Why a job instead of one request: the pipeline runs at about real time on 2 CPU cores, so a
+five-minute recording takes about five minutes, far longer than a browser will wait. The upload
+returns a job id straight away and a background task does the slow part. The page then asks
+"is job X done yet?" every couple of seconds (job submission + status polling).
+
+When the minutes are ready, questions about the meeting go to POST /jobs/{id}/ask, answered
+from that meeting's transcript with the [mm:ss] of the lines used.
 """
 
 import asyncio
@@ -13,11 +15,11 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.ratelimit import RateLimit
-from app.echo import transcribe
-from app.echo.transcribe import Minutes
+from app.echo import service
+from app.echo.service import Minutes
 
 router = APIRouter(prefix="/echo", tags=["echo"])
 
@@ -25,7 +27,7 @@ MAX_BYTES = 100 * 1024 * 1024
 JOB_TTL = 60 * 60  # finished jobs are forgotten after an hour
 MAX_JOBS = 50
 
-# What Gemini can actually listen to. A meeting recording is usually m4a or mp4.
+# What the pipeline can decode (soundfile, or ffmpeg for the compressed formats).
 ALLOWED_MIME = {
     "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3", "audio/mp4", "audio/m4a",
     "audio/x-m4a", "audio/aac", "audio/ogg", "audio/flac", "audio/webm",
@@ -38,29 +40,33 @@ EXT_MIME = {
     "mov": "video/quicktime",
 }
 
-Stage = Literal["queued", "uploading", "listening", "done", "error"]
+# Where the progress bar stands when each step starts. Diarizing is most of the wait.
+STEP_PERCENT = {"decoding": 5, "transcribing": 10, "diarizing": 25, "aligning": 62, "identifying": 64,
+                "writing minutes": 72, "indexing": 96}
+
+Stage = Literal["queued", "running", "done", "error"]
 
 # Jobs live in memory only. Nothing a visitor uploads is written to disk.
 _jobs: dict[str, "Job"] = {}
+# Each finished job's question index (kept as long as the job).
+_indexes: dict[str, object] = {}
 
-# Each transcription costs real money, so a visitor gets 5 an hour. Named rather
-# than written inline so the tests can reset it between cases.
+# A recording ties up the CPU for minutes, so a visitor gets 5 an hour. Named rather than
+# written inline so the tests can reset it between cases.
 upload_limit = RateLimit(limit=5, window=3600)
+# Each question is a language-model call.
+ask_limit = RateLimit(limit=40, window=3600)
 
 
 class Job(BaseModel):
     id: str
     filename: str
     stage: Stage = "queued"
-    # Rough progress for the bar on the page. The real work has no percentage,
-    # so these are honest milestones, not a guess at how much is left.
-    percent: int = 5
+    step: str = ""  # the pipeline step running now, one of service.STEPS
+    percent: int = 2
     seconds: float = 0.0
-    # Measured, for the page's "what I measured" panel: which model answered,
-    # the size of the recording, and how long each server-side stage took.
     model: str = ""
     audio_bytes: int = 0
-    stage_seconds: dict[str, float] = {}
     error: str = ""
     minutes: Minutes | None = None
     created: float = 0.0
@@ -68,6 +74,21 @@ class Job(BaseModel):
 
 class Status(BaseModel):
     ready: bool
+    steps: list[str] = service.STEPS
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=2, max_length=300)
+
+
+class Answer(BaseModel):
+    question: str
+    found: bool
+    answer: str
+    cite: list[str]
+    passages: list[str]
+    seconds: float
+    model: str
 
 
 class Accepted(BaseModel):
@@ -78,48 +99,39 @@ def _forget_old() -> None:
     now = time.time()
     for key in [k for k, j in _jobs.items() if now - j.created > JOB_TTL]:
         del _jobs[key]
+        _indexes.pop(key, None)
     while len(_jobs) >= MAX_JOBS:  # dicts keep insertion order: drop the oldest
-        del _jobs[next(iter(_jobs))]
+        oldest = next(iter(_jobs))
+        del _jobs[oldest]
+        _indexes.pop(oldest, None)
 
 
-def _guess_mime(file: UploadFile) -> str:
+def _check_type(file: UploadFile) -> None:
     if file.content_type in ALLOWED_MIME:
-        return file.content_type
+        return
     ext = (file.filename or "").rsplit(".", 1)[-1].lower()
-    mime = EXT_MIME.get(ext, "")
-    if not mime:
+    if ext not in EXT_MIME:
         raise HTTPException(415, f"can't read '{file.filename}'. use wav, mp3, m4a, mp4, ogg or flac")
-    return mime
 
 
-async def _run(job: Job, data: bytes, mime: str) -> None:
+async def _run(job: Job, data: bytes) -> None:
     """The slow part. Runs after the upload response has already been sent."""
     started = time.time()
-    percent = {"uploading": 20, "listening": 55}
     job.audio_bytes = len(data)
-    entered = started
+    job.stage = "running"
 
-    def close_stage() -> None:
-        nonlocal entered
-        now = time.time()
-        if job.stage in percent:
-            job.stage_seconds[job.stage] = round(now - entered, 1)
-        entered = now
+    def step(name: str) -> None:
+        job.step = name
+        job.percent = max(job.percent, STEP_PERCENT.get(name, job.percent))
 
-    def step(stage: str) -> None:
-        close_stage()
-        job.stage = stage  # type: ignore[assignment]
-        job.percent = percent.get(stage, job.percent)
-
-    def answered(model: str) -> None:
-        job.model = model
+    def keep_index(index: object) -> None:
+        _indexes[job.id] = index
 
     try:
-        job.minutes = await transcribe.transcribe(data, mime, on_step=step, on_model=answered)
-        close_stage()
-        job.stage = "done"
-        job.percent = 100
-    except transcribe.TranscribeError as exc:
+        job.minutes = await service.run(data, on_step=step, on_index=keep_index)
+        job.model = service.model_name()
+        job.stage, job.step, job.percent = "done", "", 100
+    except service.EchoError as exc:
         job.stage, job.error = "error", str(exc)
     except asyncio.CancelledError:
         job.stage, job.error = "error", "the server stopped this job"
@@ -132,15 +144,15 @@ async def _run(job: Job, data: bytes, mime: str) -> None:
 
 @router.get("/status", response_model=Status)
 def status() -> Status:
-    return Status(ready=transcribe.ready())
+    return Status(ready=service.ready())
 
 
 @router.post("/jobs", response_model=Accepted, status_code=202, dependencies=[Depends(upload_limit)])
 async def submit(file: UploadFile, background: BackgroundTasks) -> Accepted:
     """Take the recording and answer immediately with a job id. 202 means 'accepted, not finished'."""
-    if not transcribe.ready():
-        raise HTTPException(503, "ECHO is offline: GEMINI_API_KEY is not set on the server")
-    mime = _guess_mime(file)
+    if not service.ready():
+        raise HTTPException(503, "ECHO is offline: the meeting models aren't installed on this server")
+    _check_type(file)
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "recording too large (max 100 MB)")
@@ -151,7 +163,7 @@ async def submit(file: UploadFile, background: BackgroundTasks) -> Accepted:
     job = Job(id=uuid.uuid4().hex, filename=file.filename or "recording", created=time.time())
     _jobs[job.id] = job
     # FastAPI runs this *after* the 202 response has gone back to the browser.
-    background.add_task(_run, job, data, mime)
+    background.add_task(_run, job, data)
     return Accepted(id=job.id)
 
 
@@ -162,3 +174,20 @@ def job_status(job_id: str) -> Job:
     if job is None:
         raise HTTPException(404, "job not found or expired. upload the recording again")
     return job
+
+
+@router.post("/jobs/{job_id}/ask", response_model=Answer, dependencies=[Depends(ask_limit)])
+def ask(job_id: str, body: Question) -> Answer:
+    """Ask about a finished meeting. Answers cite the [mm:ss] of the lines they come from.
+
+    A plain def, so FastAPI runs it in a thread and a slow answer doesn't block polling.
+    """
+    job = _jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "job not found or expired. upload the recording again")
+    if job.stage != "done":
+        raise HTTPException(409, "the minutes aren't ready yet")
+    index = _indexes.get(job_id)
+    if index is None:
+        raise HTTPException(422, "nothing was said in this recording to search")
+    return Answer(**index.ask(body.question))

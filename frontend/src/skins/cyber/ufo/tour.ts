@@ -52,7 +52,7 @@ export const PROJECT_INTROS: Record<string, string> = {
   'fraud-detection':
     'SENTINEL. Fraud detection on 284,807 card transactions. No demo here: read how it was tested, and why 99.9% accuracy means nothing.',
   'meeting-assistant':
-    'ECHO. Upload a short meeting recording and you get speaker-labelled minutes. It takes about a minute, so stay a while.',
+    'ECHO. Upload a meeting and get minutes where every name and decision comes with proof from the recording. It works at about the speed of the recording, so stay a while.',
 }
 
 /** NOVA's line for a mission page, which must not offer a demo that is off.

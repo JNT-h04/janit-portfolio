@@ -221,16 +221,20 @@
     <h2>Projects</h2>
 
     <div class="entry">
-      <p class="role">AI Meeting Assistant with ASR, Summarization &amp; RAG</p>
-      <p class="stack"><i>Python, LangChain, Hugging Face, FAISS, Whisper, Streamlit, REST APIs</i></p>
+      <p class="role">ECHO: Meeting Intelligence with Verified Open Models</p>
+      <p class="stack"><i>Python, faster-whisper, pyannote, Qwen2.5 (llama.cpp), LangChain, FAISS, FastAPI</i></p>
       <ul>
         <li>
-          Developed an AI-powered meeting assistant with a modular, object-oriented architecture that transcribes audio,
-          generates summaries, and enables semantic search via Retrieval-Augmented Generation (RAG).
+          Built a speech pipeline (faster-whisper, pyannote 3.1, word-level speaker alignment) that credits 99.0% of words
+          to the correct speaker on held-out AMI meetings vs 81.6% for Gemini, with half its diarization error (21.6% vs 42.0%).
         </li>
         <li>
-          Built a Streamlit web application exposing REST API endpoints and integrating Whisper, LangChain, and FAISS for
-          real-time transcript generation and context-aware question answering.
+          Designed an evidence-checked LLM layer (Qwen2.5-3B, schema-constrained JSON) whose speaker names, decisions and
+          action items are kept only when code verifies a transcript line: 0 wrong names on unseen meetings.
+        </li>
+        <li>
+          Added LangChain hybrid RAG (BM25 + FAISS) with cited timestamps and a FastAPI job API running at about real time
+          on 2 CPU cores; evaluated with WER, DER, word attribution and ROUGE on a frozen held-out split.
         </li>
       </ul>
     </div>

@@ -70,6 +70,13 @@ export default function ProProjectPage() {
               </a>
             </Fact>
           )}
+          {project.results && (
+            <Fact label="Recorded results">
+              <a href={project.results} target="_blank" rel="noreferrer" className="text-coral underline-offset-2 hover:underline">
+                Replay real outputs
+              </a>
+            </Fact>
+          )}
         </dl>
       </header>
 

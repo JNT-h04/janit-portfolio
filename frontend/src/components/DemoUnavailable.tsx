@@ -40,6 +40,20 @@ export default function DemoUnavailable({
         The code for it is in this project's repository, and the notes below describe exactly what it does,
         what it scores and where it falls short. Those numbers were measured, not estimated.
       </p>
+      {(project?.repo || project?.results) && (
+        <p className={crt ? 'mt-4 flex flex-wrap gap-x-6 gap-y-2' : 'mt-4 flex flex-wrap gap-x-6 gap-y-2'}>
+          {project.results && (
+            <a href={project.results} target="_blank" rel="noreferrer" className={crt ? 'text-neon hover:text-hot' : 'text-coral hover:underline'}>
+              {crt ? 'REPLAY REAL OUTPUTS >>' : 'See its real output on four test meetings →'}
+            </a>
+          )}
+          {project.repo && (
+            <a href={project.repo} target="_blank" rel="noreferrer" className={crt ? 'text-neon hover:text-hot' : 'text-coral hover:underline'}>
+              {crt ? 'VIEW SOURCE ON GITHUB >>' : 'View the code on GitHub →'}
+            </a>
+          )}
+        </p>
+      )}
     </div>
   )
 }

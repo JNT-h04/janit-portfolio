@@ -314,14 +314,14 @@ export default function UfoGuide() {
         case 'sample':
           goHome()
           setWaiting(r.slug)
-          // never wait in silence: ECHO takes ~40s, so give it well over that
+          // never wait in silence: ECHO runs at about real time (the sample is 1 min), so give it well over that
           window.clearTimeout(waitTimer.current)
           waitTimer.current = window.setTimeout(() => {
             setWaiting((w) => {
               if (w === r.slug) say('That is taking longer than usual. The free server may still be waking up; the result will appear on the page when it is ready.', { chips: chipsFor(r.slug) })
               return null
             })
-          }, r.slug === 'meeting-assistant' ? 150_000 : 90_000)
+          }, r.slug === 'meeting-assistant' ? 300_000 : 90_000)
           if (onPage(r.slug)) requestSample({ slug: r.slug, which: r.which })
           else {
             navigate(`/projects/${r.slug}`)

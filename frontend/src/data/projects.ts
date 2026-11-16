@@ -17,6 +17,8 @@ export type Project = {
   writeup?: true
   /** The public repository, linked from the project page. */
   repo?: string
+  /** A page that replays real saved results, for when the live demo can't run. */
+  results?: string
 }
 
 /** The areas a tailored link can ask to see first: ?for=acme&focus=nlp */
@@ -77,10 +79,13 @@ export const PROJECTS: Project[] = [
     slug: 'meeting-assistant',
     codename: 'ECHO',
     title: 'AI Meeting Assistant',
-    tagline: 'Upload a meeting recording and get clean minutes back: who said what, a summary, the decisions and the action items.',
-    stack: ['Gemini', 'FastAPI', 'background jobs'],
+    tagline: 'Upload a meeting recording and get minutes you can check: who said what, the decisions and action items with the moment each was said, and answers to your questions. It runs on open models, with no cloud AI.',
+    stack: ['faster-whisper', 'pyannote 3.1', 'Qwen2.5-3B', 'LangChain', 'FAISS', 'FastAPI'],
     threat: 'HIGH',
+    // Needs about 6 GB of RAM for its models, far more than this site's free host has.
     online: false,
+    repo: 'https://github.com/JNT-h04/ai-meeting-assistant',
+    results: 'https://jnt-h04.github.io/ai-meeting-assistant/',
     focus: ['audio', 'nlp', 'genai'],
   },
   {

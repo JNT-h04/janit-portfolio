@@ -5,6 +5,7 @@
 then open http://127.0.0.1:8000/docs to see and try every endpoint.
 """
 
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.cortex import model as cortex_model
+from app.echo import service as echo_service
 from app.fracture import model as fracture_model
 from app.routers import contact, cortex, echo, fracture, health, lexicon, profile, terminal
 
@@ -25,6 +27,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         fracture_model.slot.start()
         if settings.cortex_enabled:
             cortex_model.slot.start()
+        if echo_service.ready():
+            # ~1 minute of model loading, done before the first visitor rather than during their job.
+            threading.Thread(target=echo_service.warm_up, name="echo-warm-up", daemon=True).start()
     yield
 
 

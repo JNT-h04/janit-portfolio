@@ -2,7 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { fmtBytes, fmtMs, useMeasured, type Metric } from '../../measure/measure'
 import { useKeyStatus } from '../keyStatus'
 import { announce, MEETING_SAMPLE, sampleFile, useSampleRequests } from '../samples'
-import { pollJob, submitRecording, type Job } from './api'
+import { askMeeting, pollJob, STEPS, submitRecording, type Answer, type Job, type Step } from './api'
+
+/** What each pipeline step is doing, in words a visitor can follow. */
+export const STEP_LABEL: Record<Step, string> = {
+  decoding: 'Reading the audio',
+  transcribing: 'Writing down the words (faster-whisper)',
+  diarizing: 'Working out who spoke when (pyannote)',
+  aligning: 'Giving each word to its speaker',
+  identifying: 'Finding names and roles, then checking them',
+  'writing minutes': 'Writing the minutes, then checking each item',
+  indexing: 'Getting ready for questions',
+}
+
+/** The step the job is on, as an index into STEPS (-1 before it starts). */
+export const stepIndex = (job: Job) => (job.stage === 'done' ? STEPS.length : job.step ? STEPS.indexOf(job.step) : -1)
 
 /**
  * Everything ECHO *does*, with nothing about how it looks.
@@ -18,6 +32,9 @@ export function useEcho() {
   const [uploadFraction, setUploadFraction] = useState(0)
   const [error, setError] = useState('')
   const [filename, setFilename] = useState('')
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [asking, setAsking] = useState(false)
+  const [askError, setAskError] = useState('')
   // A ref, not state: the polling loop reads it without being restarted.
   const left = useRef(false)
   const { measured, record } = useMeasured()
@@ -35,13 +52,15 @@ export function useEcho() {
   async function onFile(file: File) {
     setError('')
     setJob(null)
+    setAnswers([])
+    setAskError('')
     setUploadFraction(0)
     setFilename(file.name)
     try {
       const t0 = performance.now()
       const id = await submitRecording(file, setUploadFraction)
       const uploadMs = performance.now() - t0
-      setJob({ id, filename: file.name, stage: 'queued', percent: 5, seconds: 0, error: '', minutes: null })
+      setJob({ id, filename: file.name, stage: 'queued', step: '', percent: 2, seconds: 0, error: '', minutes: null })
       const finished = await pollJob(id, setJob, () => left.current)
       if (finished?.stage === 'error') {
         setError(finished.error)
@@ -49,33 +68,47 @@ export function useEcho() {
       }
       if (finished?.stage === 'done' && finished.minutes) {
         const total = performance.now() - t0
-        const st = finished.stage_seconds ?? {}
-        const turns = finished.minutes.transcript
-        const speakers = new Set(turns.map((t) => t.speaker)).size
+        const m = finished.minutes
+        const named = m.speakers.filter((s) => s.verified && s.name).length
         const metrics: Metric[] = [
           { label: 'Recording in to minutes out', value: fmtMs(total), source: 'browser' },
           { label: 'Upload, your browser to my server', value: fmtMs(uploadMs), source: 'browser' },
         ]
-        if (st.uploading !== undefined)
-          metrics.push({ label: 'Hand-off to Gemini (file upload)', value: fmtMs(st.uploading * 1000), source: 'server' })
-        if (st.listening !== undefined)
-          metrics.push({ label: 'Gemini listening and writing the minutes', value: fmtMs(st.listening * 1000), source: 'server' })
+        for (const step of STEPS) {
+          const s = m.step_seconds[step]
+          if (s !== undefined) metrics.push({ label: STEP_LABEL[step], value: fmtMs(s * 1000), source: 'server' })
+        }
         metrics.push(
+          { label: 'Audio processed', value: `${Math.round(m.audio_seconds)} s${m.trimmed_from ? ` (first part of ${Math.round(m.trimmed_from)} s)` : ''}`, source: 'server' },
           { label: 'Recording size', value: fmtBytes(finished.audio_bytes ?? file.size), source: 'server' },
-          { label: 'Speakers / turns found', value: `${speakers} / ${turns.length}`, source: 'model' },
-          { label: 'Model that answered', value: finished.model || 'unknown', source: 'server' },
+          { label: 'Voices / named with proof', value: `${m.speakers.length} / ${named}`, source: 'model' },
+          { label: 'Models', value: finished.model || 'unknown', source: 'server' },
         )
         record(total, metrics)
-        const m = finished.minutes
         announce({
           slug: 'meeting-assistant',
           ok: true,
-          text: `Minutes ready: "${m.title}". ${speakers} speakers, ${m.decisions.length} ${m.decisions.length === 1 ? 'decision' : 'decisions'} and ${m.actions.length} action ${m.actions.length === 1 ? 'item' : 'items'}, in ${(total / 1000).toFixed(0)} seconds.`,
+          text: `Minutes ready: "${m.title}". ${m.speakers.length} speakers, ${m.decisions.length} ${m.decisions.length === 1 ? 'decision' : 'decisions'} and ${m.actions.length} action ${m.actions.length === 1 ? 'item' : 'items'}, in ${(total / 1000).toFixed(0)} seconds.`,
         })
       }
     } catch (err) {
       setError(String(err instanceof Error ? err.message : err))
       setFilename('')
+    }
+  }
+
+  /** Ask about the finished meeting; answers stack up newest first. */
+  async function ask(question: string) {
+    if (!job || job.stage !== 'done' || !question.trim()) return
+    setAsking(true)
+    setAskError('')
+    try {
+      const answer = await askMeeting(job.id, question.trim())
+      setAnswers((a) => [answer, ...a])
+    } catch (err) {
+      setAskError(String(err instanceof Error ? err.message : err))
+    } finally {
+      setAsking(false)
     }
   }
 
@@ -93,5 +126,8 @@ export function useEcho() {
   const running = job !== null && job.stage !== 'done' && job.stage !== 'error'
   const busy = Boolean(filename) && !minutes && !error
 
-  return { trySample, measured, online, keyStatus, job, uploadFraction, error, filename, minutes, running, busy, onFile }
+  return {
+    trySample, measured, online, keyStatus, job, uploadFraction, error, filename, minutes, running, busy, onFile,
+    ask, answers, asking, askError,
+  }
 }

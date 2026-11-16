@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # don't break when an old version is retired.
     gemini_models: list[str] = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest"]
 
+    # ECHO (meeting minutes) runs the open-model pipeline in app/echo/engine (faster-whisper,
+    # pyannote, Qwen2.5-3B). It needs ~5 GB RAM and HF_TOKEN for pyannote, so a host like a
+    # free Oracle VM, not Render's 512 MB. Longer recordings are trimmed to this many seconds:
+    # on 2 vCPU the pipeline runs at about real time.
+    echo_max_seconds: float = 300.0
+
     # FRACTURE (crack severity). The Keras model exported to ONNX: same weights,
     # 96 MB instead of 277 MB, and served by ONNX Runtime rather than
     # TensorFlow. Still outside the repo, so the path is a setting.

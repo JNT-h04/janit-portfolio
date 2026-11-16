@@ -1,0 +1,41 @@
+# The whole API with ECHO running on open models (app/echo/engine), not Gemini.
+#
+# Needs ~6 GB of RAM: faster-whisper small, pyannote 3.1, Qwen2.5-3B (4-bit) and MiniLM.
+# It does NOT fit Render's free 512 MB (the lean Dockerfile next to this one is for that).
+# It fits a Hugging Face Docker Space on CPU Basic (2 vCPU / 16 GB; Docker Spaces need a PRO
+# plan for personal accounts) or any VM with Docker, e.g. Oracle Cloud's Always Free ARM VM.
+#
+# Python 3.11: the version the engine was evaluated with.
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libgl1 libglib2.0-0 ffmpeg libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1000 app
+USER app
+ENV PATH="/home/app/.local/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    HOME=/home/app \
+    HF_HOME=/home/app/.cache/huggingface
+
+WORKDIR /home/app/api
+
+COPY --chown=app requirements-deploy.txt requirements-echo.txt ./
+RUN pip install --no-cache-dir --user -r requirements-deploy.txt -r requirements-echo.txt \
+      --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+COPY --chown=app fetch_echo_models.py ./
+RUN python fetch_echo_models.py
+
+COPY --chown=app weights/ /home/app/weights/
+COPY --chown=app app/ /home/app/api/app/
+
+# HF_TOKEN (pyannote) and GEMINI_API_KEY (LEXICON) come from the host's secrets.
+ENV CRACK_MODEL_PATH=/home/app/weights/fracture_resnet50.onnx \
+    CORTEX_ENABLED=false \
+    ECHO_THREADS=2 \
+    PORT=7860
+
+EXPOSE 7860
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

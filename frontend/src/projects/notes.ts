@@ -111,19 +111,44 @@ export const LEXICON_NOTES: Note[] = [
 export const ECHO_NOTES: Note[] = [
   {
     label: 'How it works',
-    body: 'The recording is uploaded to Gemini, which listens to it and writes the minutes in a single call, answering in a fixed shape: summary, topics, decisions, owner-tagged action items and a speaker-labelled transcript.',
+    body: 'faster-whisper writes down the words, with a start and end time on every single word. pyannote 3.1 works out who spoke when, from the voices alone. Each word then goes to whoever was talking at that moment, so a sentence that runs across two people is split between them. Finally a small open language model, Qwen2.5-3B running on the CPU, reads the transcript to find names, roles and the minutes.',
   },
   {
-    label: 'Why a background job',
-    body: 'Transcribing a long meeting takes longer than a browser will wait. The upload returns a job id immediately, the work carries on the server, and this page asks for that job’s status every couple of seconds until it is done.',
+    label: 'Checked, not trusted',
+    body: 'A 3-billion-parameter model will happily make things up, so it has to back every claim with a quote or a time from the transcript, and plain code checks that proof. A name is kept only if that person introduced themselves, answered a roll call, or was spoken to just before they talked. A decision or action item has to point at a real line that says it. Anything without proof is dropped, and the voice stays "Person_1" instead of getting a guessed name.',
   },
   {
-    label: 'Speaker labels are inferred',
-    body: 'Speakers are separated by voice and numbered in the order they first talk. If someone says a name out loud, that name is used instead. There is no voice-print identification, so labels can be wrong.',
+    label: 'Results on unseen meetings',
+    body: 'Scored against the human annotations of the AMI Meeting Corpus, on 4 meetings (1.7 hours) that I never looked at while building it. The code was frozen before that run. Gemini got the same audio and was asked for the same minutes, as a cloud reference.',
+    table: {
+      caption: '4 held-out AMI meetings, 16 people',
+      head: ['Measure', 'Gemini (cloud)', 'ECHO'],
+      rows: [
+        ['Words credited to the right speaker', '81.6%', '99.0%'],
+        ['Who-spoke-when error (lower is better)', '42.0%', '21.6%'],
+        ['Wrong names given', '1', '0'],
+        ['Transcript word errors (lower is better)', '25.8%', '29.1%'],
+        ['People correctly named', '50.0%', '12.5%'],
+        ['Summary overlap with the human one (ROUGE-1)', '32.9', '20.6'],
+      ],
+    },
+  },
+  {
+    label: 'Where Gemini still wins',
+    body: 'Gemini makes fewer transcription mistakes and writes better summaries and action items, which is what you would expect from a huge cloud model against a 3B model on a laptop CPU. It also names far more people, but it got one wrong on the test meetings and four on the meetings I built with, including a name nobody ever said. ECHO would rather leave someone unnamed.',
+  },
+  {
+    label: 'Speed and hosting',
+    body: 'On 2 CPU cores it runs at about the speed of the recording: five minutes of meeting takes about five minutes, and three quarters of that is working out who spoke when. It needs about 4 GB of memory, so it can’t run on this site’s free server. The results page linked above replays its real saved output on the four test meetings, with the audio.',
   },
   {
     label: 'Your recording is not stored',
-    body: 'The file is deleted from Google when the job ends, and never touches this server’s disk.',
+    body: 'The recording is decoded in memory, processed and dropped. It is never written to disk and never sent to a cloud AI service: every model runs on the server itself.',
+  },
+  {
+    label: 'Limits',
+    body: 'Four test meetings is a small sample. AMI meetings are acted, in English, about designing a TV remote, and real meetings are messier. A word Whisper mishears stays misheard ("Craig" written as "Greg" stays Greg). On this site only the first 5 minutes of a recording are processed. The Qwen2.5-3B licence is for research and non-commercial use.',
+    warn: true,
   },
 ]
 

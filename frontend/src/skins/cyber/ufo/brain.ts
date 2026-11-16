@@ -58,7 +58,7 @@ const PROJECT_WORDS: Record<string, RegExp> = {
   'book-summarizer': has('lexicon~', 'lexi con', 'book~', 'summari~', 'pdf', 'epub'),
   'crack-severity': has('fractur~', 'fraction~', 'crack~', 'concrete', 'civil'),
   'alzheimer-xai': has('cortex~', 'alzheimer~', 'mri', 'brain~', 'dementia', 'grad-cam'),
-  'meeting-assistant': has('echo~', 'eco', 'ekko', 'meeting~', 'minutes', 'audio', 'record~', 'transcri~'),
+  'meeting-assistant': has('echo~', 'eco', 'ekko', 'meeting~', 'minutes', 'audio', 'record~', 'transcri~', 'whisper', 'pyannote', 'diariz~'),
   'fraud-detection': has('sentinel~', 'fraud~', 'xgboost', 'lightgbm', 'credit card', 'credit-card', 'transaction~', 'bank~'),
 }
 
@@ -112,11 +112,11 @@ const STOP = new Set(
 // A kind of question points at the notes that usually answer it.
 const HINTS: [RegExp, string[]][] = [
   [has('why not accura~', 'not accura~', 'accuracy mean~', 'why is accuracy'), ['why not accuracy']],
-  [has('accura~', 'score~', 'good', 'well', 'perform~', 'result~', 'percent', 'precise'), ['model', 'this model', 'the leakage story']],
-  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~', 'trust', 'caveat~', 'fake', 'leak~', 'honest~', 'downside~'), ['limits', 'the leakage story', 'severity labels', 'not structural advice', 'speaker labels are inferred', 'one slice is a hard question', 'what did not work']],
+  [has('accura~', 'score~', 'good', 'well', 'perform~', 'result~', 'percent', 'precise'), ['model', 'this model', 'the leakage story', 'results on unseen meetings']],
+  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~', 'trust', 'caveat~', 'fake', 'leak~', 'honest~', 'downside~'), ['limits', 'the leakage story', 'severity labels', 'not structural advice', 'one slice is a hard question', 'what did not work', 'where gemini still wins']],
   [has('stor~', 'privacy', 'private', 'keep', 'kept', 'save~', 'delete~', 'safe'), ['your upload is not stored', 'your recording is not stored']],
   [has('data~', 'train~', 'images', 'patients'), ['model', 'dataset']],
-  [has('how', 'work~', 'pipeline', 'process~', 'architecture'), ['how it works', 'how it reads a book', 'how it summarises', 'why a background job', 'grad-cam', 'model']],
+  [has('how (do|does|did)', 'work~', 'pipeline', 'process~', 'architecture'), ['how it works', 'how it reads a book', 'how it summarises', 'grad-cam', 'model']],
   [has('diagnos~', 'medical', 'doctor', 'advice', 'engineer~', 'safety'), ['not a diagnosis', 'not structural advice']],
   [has('speaker~', 'who said', 'names'), ['speaker labels are inferred']],
 ]
@@ -201,7 +201,7 @@ const RULES: Rule[] = [
       const say = {
         'crack-severity': `Feeding FRACTURE a ${which === 'any' ? 'sample' : which.replace('-', ' ')} photo. Stand by.`,
         'book-summarizer': 'Loading The Art of War and summarising chapter one. The words stream in live.',
-        'meeting-assistant': 'Running the sample team meeting through ECHO. Minutes in about half a minute; I will read out the result.',
+        'meeting-assistant': 'Running the one-minute sample meeting through ECHO. It works at about the speed of the recording, so give it a minute or two; I will read out the result.',
       }[slug] as string
       return { kind: 'sample', slug, which, say, topic: slug }
     },

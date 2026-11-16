@@ -1,14 +1,26 @@
 import { api } from '../../config'
 // Talking to the ECHO backend (backend/app/routers/echo.py).
 //
-// ECHO is the first mission where the work takes longer than a request can wait.
+// ECHO is the mission where the work takes longer than a request can wait.
 // So it happens in two parts:
 //   1. POST the recording -> the server answers 202 with a job id, straight away.
 //   2. Ask "how is job <id> doing?" every couple of seconds until it says done.
-// That second part is called *polling*.
+// That second part is called *polling*. Once the minutes are ready, questions
+// about the meeting go to POST /jobs/<id>/ask.
 
 export type Turn = { speaker: string; start: string; text: string }
 export type ActionItem = { task: string; owner: string; due: string }
+/** Who one voice turned out to be, with the transcript line that proves it. */
+export type Speaker = {
+  label: string
+  display: string
+  name: string
+  role: string
+  evidence: string
+  verified: boolean
+  rejected: string[]
+  talk_seconds: number
+}
 export type Minutes = {
   title: string
   summary: string
@@ -16,20 +28,33 @@ export type Minutes = {
   decisions: string[]
   actions: ActionItem[]
   transcript: Turn[]
+  open_questions: string[]
+  /** The [mm:ss] each decision / action item was said, same order as the lists. */
+  decisions_at: string[]
+  actions_at: string[]
+  speakers: Speaker[]
+  step_seconds: Partial<Record<Step, number>>
+  audio_seconds: number
+  /** The original length when only the first part of a long recording was used. */
+  trimmed_from: number | null
 }
-export type Stage = 'queued' | 'uploading' | 'listening' | 'done' | 'error'
+export type Stage = 'queued' | 'running' | 'done' | 'error'
+/** The pipeline's steps, in the order they run. */
+export const STEPS = ['decoding', 'transcribing', 'diarizing', 'aligning', 'identifying', 'writing minutes', 'indexing'] as const
+export type Step = (typeof STEPS)[number]
 export type Job = {
   id: string
   filename: string
   stage: Stage
+  step: Step | ''
   percent: number
   seconds: number
   model?: string
   audio_bytes?: number
-  stage_seconds?: Partial<Record<'uploading' | 'listening', number>>
   error: string
   minutes: Minutes | null
 }
+export type Answer = { question: string; found: boolean; answer: string; cite: string[]; passages: string[]; seconds: number; model: string }
 
 /** How long to wait between two "is it done yet?" questions. */
 export const POLL_MS = 2000
@@ -61,17 +86,17 @@ export function submitRecording(file: File, onProgress: (fraction: number) => vo
   })
 }
 
+async function detailOf(res: Response) {
+  try {
+    return String((await res.json()).detail ?? `error ${res.status}`)
+  } catch {
+    return `error ${res.status}` // non-JSON error page
+  }
+}
+
 export async function getJob(id: string): Promise<Job> {
   const res = await fetch(api(`/api/echo/jobs/${id}`))
-  if (!res.ok) {
-    let detail = `error ${res.status}`
-    try {
-      detail = String((await res.json()).detail ?? detail)
-    } catch {
-      /* non-JSON error page */
-    }
-    throw new Error(detail)
-  }
+  if (!res.ok) throw new Error(await detailOf(res))
   return res.json()
 }
 
@@ -95,4 +120,15 @@ export async function pollJob(
     onUpdate(job)
     if (job.stage === 'done' || job.stage === 'error') return job
   }
+}
+
+/** A question about a finished meeting. The answer cites the [mm:ss] of the lines it used. */
+export async function askMeeting(id: string, question: string): Promise<Answer> {
+  const res = await fetch(api(`/api/echo/jobs/${id}/ask`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+  if (!res.ok) throw new Error(await detailOf(res))
+  return res.json()
 }
