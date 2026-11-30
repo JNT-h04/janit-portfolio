@@ -3,8 +3,6 @@ import { useTerminal } from './context'
 
 /**
  * ` toggles the terminal (unless you're typing in a text box); Esc closes it.
- * Both skins mount their own terminal window but share these shortcuts, so the
- * behaviour can't drift between the two.
  */
 export function useTerminalHotkeys() {
   const { open, setOpen } = useTerminal()

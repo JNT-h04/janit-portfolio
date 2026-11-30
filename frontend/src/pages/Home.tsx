@@ -4,17 +4,12 @@ import GlitchText from '../components/GlitchText'
 import MissionCard from '../components/MissionCard'
 import OperatorFile from '../components/OperatorFile'
 import TryStrip from '../components/TryStrip'
-import { ANY_DEMO_ONLINE } from '../data/projects'
-import { useTryIt } from '../features/useTryIt'
-import { Link } from 'react-router-dom'
-import { useAudience } from '../audience/audience'
+import { PROJECTS } from '../data/projects'
 import { RESUME_FILE, RESUME_URL } from '../data/resume'
 import { useTerminal } from '../terminal/context'
 
 export default function Home() {
   const terminal = useTerminal()
-  const { runDemo, canRunQuick, quick } = useTryIt()
-  const { company, projects, lead, focus } = useAudience()
   return (
     <>
       <section className="relative flex min-h-[85vh] flex-col justify-center">
@@ -28,24 +23,6 @@ export default function Home() {
         >
           &gt; IDENTITY CONFIRMED
         </motion.p>
-        {company && (
-          <motion.p
-            className="mt-3 font-mono text-sm tracking-[0.2em] text-acid"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.35 }}
-          >
-            &gt; TRANSMISSION FOR: {company.toUpperCase()}
-            {focus.length > 0 && (
-              <>
-                {' '}// START WITH{' '}
-                <Link to={`/projects/${lead.slug}`} className="text-neon underline decoration-dotted hover:text-hot">
-                  {lead.codename}
-                </Link>
-              </>
-            )}
-          </motion.p>
-        )}
         <GlitchText
           as="h1"
           text="JANIT B, AI/ML engineer"
@@ -59,7 +36,7 @@ export default function Home() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          Built to be used, not just described. {ANY_DEMO_ONLINE ? 'Open any project and try it.' : 'Open any project to see how it works.'}
+          I'm a final year Computer Science student at VIT Chennai, specialising in AI and machine learning. I enjoy taking a project all the way from raw data to a working system.
         </motion.p>
         <motion.div
           className="mt-10 grid grid-cols-2 gap-3 text-center font-mono text-sm sm:flex sm:flex-wrap sm:gap-4 sm:text-base"
@@ -87,22 +64,6 @@ export default function Home() {
             DOWNLOAD DOSSIER
           </a>
         </motion.div>
-        {canRunQuick && (
-          <motion.button
-            type="button"
-            onClick={runDemo}
-            className="group mt-6 flex w-fit max-w-full items-center gap-2.5 border border-acid/40 bg-void/70 px-3 py-2 text-left font-mono text-sm text-text/90 backdrop-blur hover:border-acid"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1 }}
-          >
-            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-acid shadow-[0_0_8px_var(--color-acid)]" />
-            <span>
-              <span className="text-acid">LIVE:</span> tap to run {quick?.codename}, a real AI model, on a sample photo
-            </span>
-            <span className="text-acid transition-transform group-hover:translate-x-1">&gt;&gt;</span>
-          </motion.button>
-        )}
         <motion.p
           className="mt-6 hidden font-mono text-sm text-dim pointer-fine:block"
           initial={{ opacity: 0 }}
@@ -121,7 +82,7 @@ export default function Home() {
           <span className="text-hot">01.</span> MISSIONS
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
-          {projects.map((p, i) => (
+          {PROJECTS.map((p, i) => (
             <MissionCard key={p.slug} project={p} index={i} />
           ))}
         </div>

@@ -1,4 +1,3 @@
-import { demoState } from '../data/projects'
 import { motion } from 'framer-motion'
 import { useRef, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -44,9 +43,7 @@ export default function MissionCard({ project, index }: { project: Project; inde
         >
           <div className="flex items-center justify-between font-mono text-xs tracking-widest">
             <span className="text-dim">MISSION_{String(index + 1).padStart(2, '0')}</span>
-            <span className={demoState(project) === 'live' ? 'text-acid' : 'text-dim'}>
-              {{ live: '● ONLINE', offline: '○ OFFLINE', 'local-only': '○ RUNS LOCALLY', writeup: '◆ REPORT' }[demoState(project)]}
-            </span>
+            <span className="text-acid">◆ ON GITHUB</span>
           </div>
           <h3 className="mt-4 font-display text-2xl font-bold text-neon group-hover:text-glow">{project.codename}</h3>
           <p className="font-mono text-sm text-text/70">{project.title}</p>
@@ -63,7 +60,7 @@ export default function MissionCard({ project, index }: { project: Project; inde
               LOAD: <span className={THREAT_COLOR[project.threat]}>{project.threat}</span>
             </span>
             <span className="text-hot transition-transform group-hover:translate-x-1">
-              {demoState(project) === 'live' ? 'TRY IT LIVE' : 'OPEN FILE'} &gt;&gt;
+              VIEW PROJECT &gt;&gt;
             </span>
           </div>
         </div>

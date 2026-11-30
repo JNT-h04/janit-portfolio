@@ -7,12 +7,4 @@ export default defineConfig({
   // need that prefix. Local dev and any root-hosted deploy leave it as '/'.
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss()],
-  server: {
-    // Any request the browser makes to /api/... is forwarded to FastAPI.
-    // The browser thinks it is talking to one server, so there are no CORS
-    // problems in development.
-    proxy: {
-      '/api': 'http://127.0.0.1:8000',
-    },
-  },
 })

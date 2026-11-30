@@ -4,12 +4,11 @@ import { Terminal as XTerm } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { c, COMMANDS, completions, prompt, runRemote, setTerminalPalette, type Ctx } from './commands'
+import { c, COMMANDS, completions, prompt, unknown, type Ctx } from './commands'
 import { HOME } from './fs'
 
-// Built after the palette is set, rather than at module load, so it picks up
-// the colours of whichever skin opened the terminal. The border is measured
-// from the title so the box can never end up one character out of line.
+// The border is measured from the title so the box can never end up one
+// character out of line.
 const RULE = '═'.repeat(23)
 
 const banner = () =>
@@ -27,44 +26,20 @@ const banner = () =>
  * component is the shell: it keeps the line being typed, handles editing keys,
  * and runs commands when you press Enter.
  */
-/** Two looks for the same shell: a green CRT, or ink on paper for the professional skin. */
-export const TERMINAL_THEMES = {
-  crt: {
-    fontFamily: '"Share Tech Mono", ui-monospace, monospace',
-    fontSize: 15,
-    // Old monochrome-monitor palette: everything is a shade of phosphor green.
-    colors: {
-      background: '#00000000',
-      foreground: '#39ff88',
-      cursor: '#bfffd0',
-      cursorAccent: '#02140a',
-      selectionBackground: '#39ff8855',
-    },
-  },
-  paper: {
-    fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-    fontSize: 13,
-    colors: {
-      background: '#00000000',
-      foreground: '#2a2f38',
-      cursor: '#0e7c7b',
-      cursorAccent: '#ffffff',
-      selectionBackground: '#0e7c7b33',
-    },
+/** The look of the shell: an old monochrome monitor, every colour a shade of phosphor green. */
+const LOOK = {
+  fontFamily: '"Share Tech Mono", ui-monospace, monospace',
+  fontSize: 15,
+  colors: {
+    background: '#00000000',
+    foreground: '#39ff88',
+    cursor: '#bfffd0',
+    cursorAccent: '#02140a',
+    selectionBackground: '#39ff8855',
   },
 } as const
 
-export type TerminalTheme = keyof typeof TERMINAL_THEMES
-
-export default function Terminal({
-  onClose,
-  active,
-  theme = 'crt',
-}: {
-  onClose: () => void
-  active: boolean
-  theme?: TerminalTheme
-}) {
+export default function Terminal({ onClose, active }: { onClose: () => void; active: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<XTerm | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -76,8 +51,7 @@ export default function Terminal({
   closeRef.current = onClose
 
   useEffect(() => {
-    setTerminalPalette(theme)
-    const look = TERMINAL_THEMES[theme]
+    const look = LOOK
     const term = new XTerm({
       fontFamily: look.fontFamily,
       fontSize: look.fontSize,
@@ -135,7 +109,7 @@ export default function Terminal({
       term.write('\r\n')
       try {
         const cmd = COMMANDS[name]
-        const output = cmd ? await cmd.run(args, ctx) : await runRemote(name, args)
+        const output = cmd ? await cmd.run(args, ctx) : unknown(name)
         if (output) term.write(output.replace(/\n/g, '\r\n'))
       } catch (err) {
         term.write(c.hot(`${name}: crashed (${String(err)})`))

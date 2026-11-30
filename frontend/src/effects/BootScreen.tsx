@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { PROJECTS } from '../data/projects'
 import { bootPending } from './boot'
 
 const LINES = [
   'JANIT://SYS BIOS v2.0.26',
   'checking neural cores .......... OK',
-  'mounting /projects ............. 4 modules found',
-  'linking backend uplink ......... standby',
+  `mounting /projects ............. ${PROJECTS.length} projects found`,
+  'decrypting mission data ........ OK',
   'loading operator profile ....... JANIT B',
   'ACCESS GRANTED',
 ]
@@ -41,12 +42,9 @@ export default function BootScreen({ onDone }: { onDone?: () => void }) {
         return c + 1
       })
     }, 280)
-    // "Any key or click skips" — but not the click that got you here. Choosing
-    // the casual side on the gate mounts this screen while that very click is
-    // still propagating to the window, so an immediately-attached listener
-    // skipped the boot log in the same tick it appeared. The skip arms itself a
-    // beat later, which is long after the arriving click and long before anyone
-    // decides they have read enough.
+    // "Any key or click skips", but the skip arms itself a beat after the log
+    // appears, so a click that is still in flight as the page loads cannot
+    // dismiss it in the same tick it was drawn.
     const arm = setTimeout(() => {
       addEventListener('keydown', finish)
       addEventListener('click', finish)

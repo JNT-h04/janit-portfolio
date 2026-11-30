@@ -13,7 +13,7 @@ export const HOME = '/home/janit'
 const projectFiles = Object.fromEntries(
   PROJECTS.map((p) => [
     `${p.codename.toLowerCase()}.md`,
-    file(`# ${p.codename} (${p.title})\n\n${p.tagline}\n\nstack: ${p.stack.join(', ')}\n${p.writeup ? 'read it' : 'run it'}: open ${p.codename.toLowerCase()}`),
+    file(`# ${p.codename} (${p.title})\n\n${p.tagline}\n\nstack: ${p.stack.join(', ')}\ncode: ${p.repo}\nread it: open ${p.codename.toLowerCase()}`),
   ]),
 )
 
@@ -22,8 +22,8 @@ export const ROOT: FsNode = dir({
     janit: dir({
       'about.txt': file(
         'Janit B: AI/ML engineer, CSE (AI & ML) at VIT Chennai.\n' +
-          'I build full-stack AI apps, from training the model to the interface.\n' +
-          'This whole site is one of them. Type `projects` to see the rest.',
+          'I build machine learning projects end to end, from raw data to a working system.\n' +
+          'Type `projects` to see them.',
       ),
       'contact.txt': file(
         'email     janit.b2006@gmail.com\ngithub    https://github.com/JNT-h04\nlinkedin  https://linkedin.com/in/janit2006',

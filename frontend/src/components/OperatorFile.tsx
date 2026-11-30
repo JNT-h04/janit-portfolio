@@ -1,42 +1,16 @@
 import { motion } from 'framer-motion'
-import { useProfile, type Profile } from '../api/profile'
-import Honeypot from '../contact/Honeypot'
 import { useContactForm } from '../contact/useContactForm'
-import portraitCasual from '../assets/portrait-casual.jpeg'
+import { PROFILE as p } from '../data/profile'
+import portrait from '../assets/portrait.jpeg'
 import BinaryPortrait from '../effects/BinaryPortrait'
 import HudPanel from './HudPanel'
 
 /**
- * The "about me" half of the home page: the operator file, the loadout, a way
- * to get in touch, and the service record. All of it comes from the backend
- * (GET /api/profile), so the site never hardcodes the CV: edit the JSON and the
- * page follows.
+ * The "about me" half of the home page: the operator file, the loadout, the
+ * service record and a way to get in touch. All of it comes from
+ * data/profile.json, so the CV is written down in one place.
  */
 export default function OperatorFile() {
-  const state = useProfile()
-
-  if (state.status === 'loading') {
-    return (
-      <HudPanel title="OPERATOR" tag="SYNCING">
-        <p className="font-mono text-neon">
-          establishing uplink<span className="blink">_</span>
-        </p>
-      </HudPanel>
-    )
-  }
-
-  if (state.status === 'offline') {
-    return (
-      <HudPanel title="OPERATOR" tag="NO SIGNAL">
-        <p className="font-display text-3xl text-hot text-glow">NO SIGNAL</p>
-        <p className="mt-2 font-mono text-sm text-dim">backend uplink failed: {state.error}</p>
-        <p className="mt-1 font-mono text-sm text-dim">→ start the backend, then reload</p>
-      </HudPanel>
-    )
-  }
-
-  const p = state.profile
-
   return (
     <>
       <section id="operator" className="scroll-mt-20 py-16">
@@ -75,7 +49,7 @@ export default function OperatorFile() {
               {/* The operator, reconstructed from the signal. */}
               <figure className="mb-5">
                 <div className="relative overflow-hidden border border-neon/25 bg-[#02100a]">
-                  <BinaryPortrait src={portraitCasual} className="block w-full" />
+                  <BinaryPortrait src={portrait} className="block w-full" />
                   {/* the glass of the tube */}
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(0_0_0/0.65)_100%)]" />
                   <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-2 py-1 font-mono text-[10px] tracking-widest text-acid">
@@ -167,15 +141,15 @@ export default function OperatorFile() {
           ))}
         </div>
       </section>
-      <ContactSection profile={p} />
+      <ContactSection />
 
     </>
   )
 }
 
 /** Links plus a form that hands the message to the visitor's own mail app. */
-function ContactSection({ profile }: { profile: Profile }) {
-  const f = useContactForm(profile)
+function ContactSection() {
+  const f = useContactForm()
   const field =
     'w-full border border-neon/30 bg-void/60 px-3 py-2 font-mono text-sm text-text outline-none transition-colors placeholder:text-dim focus:border-neon'
 
@@ -188,12 +162,11 @@ function ContactSection({ profile }: { profile: Profile }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
         <HudPanel title="CHANNELS" tag="● OPEN">
           <p className="text-text/85">
-            Open to internships and new-grad roles. Happy to walk through any mission on this site, including the
-            parts that did not work.
+            Open to internships and new grad roles. Happy to talk through any of the projects on this site.
           </p>
 
           <div className="mt-6 space-y-2 font-mono text-sm">
-            {profile.links.map((l) => (
+            {p.links.map((l) => (
               <a
                 key={l.url}
                 href={l.url}
@@ -219,18 +192,16 @@ function ContactSection({ profile }: { profile: Profile }) {
           )}
         </HudPanel>
 
-        <HudPanel title="TRANSMIT" tag={f.outcome === 'sent' ? '● DELIVERED' : f.outcome ? '● HANDED OFF' : 'COMPOSE'}>
-          {f.outcome ? (
+        <HudPanel title="TRANSMIT" tag={f.composed ? '● HANDED OFF' : 'COMPOSE'}>
+          {f.composed ? (
             <div className="py-6 text-center" role="status">
-              <p className="font-display text-2xl text-acid text-glow">
-                {f.outcome === 'sent' ? 'TRANSMISSION DELIVERED' : 'MESSAGE COMPOSED'}
-              </p>
+              <p className="font-display text-2xl text-acid text-glow">MESSAGE COMPOSED</p>
               <p className="mt-3 font-mono text-sm text-dim">
-                {f.outcome === 'sent'
-                  ? 'it is in my inbox. i reply from my own address, usually within a day.'
-                  : 'couldn’t send it from here, so your mail app opened with it typed in. press send there.'}
+                your mail app opened with it typed in. press send there and it reaches me.
               </p>
-              {f.fallbackReason && <p className="mt-2 font-mono text-xs text-hot">// {f.fallbackReason}</p>}
+              <p className="mt-2 font-mono text-xs text-dim">
+                // nothing opened? write to {f.address} directly
+              </p>
               <button
                 onClick={f.reset}
                 className="mt-6 border border-neon px-4 py-1.5 font-mono text-sm text-neon hover:bg-neon hover:text-void"
@@ -240,7 +211,6 @@ function ContactSection({ profile }: { profile: Profile }) {
             </div>
           ) : (
             <form onSubmit={f.submit} className="space-y-4">
-              <Honeypot value={f.website} onChange={f.setWebsite} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="font-mono text-xs tracking-widest text-dim">CALLSIGN</span>
@@ -283,17 +253,12 @@ function ContactSection({ profile }: { profile: Profile }) {
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="font-mono text-xs text-dim">
-                  {f.canSend === false
-                    ? '// opens your own mail app with this typed in'
-                    : '// goes straight to my inbox; falls back to your mail app if it can’t'}
-                </p>
+                <p className="font-mono text-xs text-dim">// opens your own mail app with this typed in</p>
                 <button
                   type="submit"
-                  disabled={f.sending}
-                  className="border border-acid bg-acid/10 px-5 py-2 font-mono text-acid shadow-[0_0_18px_rgb(209_247_0/0.25)] transition-colors hover:bg-acid hover:text-void disabled:opacity-60"
+                  className="border border-acid bg-acid/10 px-5 py-2 font-mono text-acid shadow-[0_0_18px_rgb(209_247_0/0.25)] transition-colors hover:bg-acid hover:text-void"
                 >
-                  {f.sending ? 'TRANSMITTING…' : <>&gt;_ TRANSMIT</>}
+                  &gt;_ TRANSMIT
                 </button>
               </div>
             </form>

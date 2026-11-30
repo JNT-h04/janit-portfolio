@@ -1,26 +1,12 @@
-import { useEffect, type ComponentType } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import GlitchText from '../components/GlitchText'
-import HudPanel from '../components/HudPanel'
-import DemoUnavailable from '../components/DemoUnavailable'
-import HonestNotes from '../components/HonestNotes'
-import { NOTES_BY_SLUG } from '../projects/notes'
-import { demoState, findProject, neighbours } from '../data/projects'
-import CortexDemo from '../projects/cortex/CortexDemo'
-import EchoDemo from '../projects/echo/EchoDemo'
-import FractureDemo from '../projects/fracture/FractureDemo'
-import LexiconDemo from '../projects/lexicon/LexiconDemo'
+import WriteUp from '../components/WriteUp'
+import { findProject, neighbours } from '../data/projects'
+import { WRITEUPS } from '../projects/writeups'
 import { useTerminal } from '../terminal/context'
 import NotFound from './NotFound'
 import { useDocumentTitle } from '../useDocumentTitle'
-
-// The working demo for each project. Projects missing here show "not yet deployed".
-const DEMOS: Record<string, ComponentType> = {
-  'book-summarizer': LexiconDemo,
-  'crack-severity': FractureDemo,
-  'alzheimer-xai': CortexDemo,
-  'meeting-assistant': EchoDemo,
-}
 
 export default function ProjectPage() {
   const { slug = '' } = useParams()
@@ -43,56 +29,54 @@ export default function ProjectPage() {
   }, [navigate, terminal.open])
 
   if (!project) return <NotFound />
-  const Demo = DEMOS[project.slug]
-  const state = demoState(project)
+  const sections = WRITEUPS[project.slug] ?? []
+
+  const linkClass =
+    'border px-4 py-2 font-mono text-sm tracking-widest transition-colors'
 
   return (
     <div className="py-12">
       {/* The city behind this page is bright and busy, so the way back cannot
-          be dim text on it — it is a lit HUD control with its own dark pane. */}
+          be dim text on it. It is a lit HUD control with its own dark pane. */}
       <Link to="/#missions" className="hud-back group">
         <span className="hud-back-arrow">&lt;&lt;</span>
         <span>ALL MISSIONS</span>
         <span className="hud-back-key hidden pointer-fine:inline">ESC</span>
       </Link>
-      <p className="mt-8 font-mono text-sm tracking-[0.3em] text-hot">MISSION FILE · {project.title}</p>
+      <p className="mt-8 font-mono text-sm tracking-[0.3em] text-hot">MISSION · {project.title}</p>
       <GlitchText as="h1" text={project.codename} className="mt-2 font-display text-5xl font-black text-neon text-glow sm:text-7xl" />
-      <p className="mt-4 max-w-2xl text-xl">{project.tagline}</p>
+      <p className="mt-4 max-w-3xl text-xl">{project.tagline}</p>
 
-      {state === 'writeup' ? (
-        <HudPanel title="MISSION REPORT" tag="WRITE-UP" className="mt-10">
-          <p className="font-mono text-text/85">
-            No live module for this one: it is a model for a bank's transaction stream, so there is nothing for a
-            visitor to upload. The report below has the measured numbers, and the full code is public.
-          </p>
-          {project.repo && (
-            <a href={project.repo} target="_blank" rel="noreferrer" className="mt-4 inline-block font-mono text-neon hover:text-hot">
-              VIEW SOURCE ON GITHUB &gt;&gt;
-            </a>
-          )}
-        </HudPanel>
-      ) : Demo && state === 'live' ? (
-        <Demo />
-      ) : Demo ? (
-        <DemoUnavailable
-          slug={project.slug}
-          theme="crt"
-          reason={state === 'local-only' ? 'no-backend' : 'switched-off'}
-        />
-      ) : (
-        <HudPanel title="LIVE MODULE" tag="OFFLINE" className="mt-10">
-          <p className="font-display text-2xl text-hot">MODULE NOT YET DEPLOYED</p>
-          <p className="mt-2 font-mono text-dim">The working demo for {project.codename} is still being built.</p>
-        </HudPanel>
-      )}
+      <div className="mt-6 flex flex-wrap gap-2">
+        {project.stack.map((s) => (
+          <span key={s} className="border border-neon/30 bg-void/60 px-2 py-0.5 font-mono text-xs text-neon/80">
+            {s}
+          </span>
+        ))}
+      </div>
 
-      {/* A live demo shows its own notes; anything else shows them here, so the
-          write-up is never missing when the demo is. */}
-      {state !== 'live' && NOTES_BY_SLUG[project.slug] && (
-        <div className="mt-8">
-          <HonestNotes notes={NOTES_BY_SLUG[project.slug]} />
-        </div>
-      )}
+      <div className="mt-6 flex flex-wrap gap-3">
+        <a
+          href={project.repo}
+          target="_blank"
+          rel="noreferrer"
+          className={`${linkClass} border-neon bg-neon/10 text-neon hover:bg-neon hover:text-void`}
+        >
+          VIEW SOURCE ON GITHUB &gt;&gt;
+        </a>
+        {project.results && (
+          <a
+            href={project.results}
+            target="_blank"
+            rel="noreferrer"
+            className={`${linkClass} border-acid bg-acid/10 text-acid hover:bg-acid hover:text-void`}
+          >
+            VIEW PROJECT SITE &gt;&gt;
+          </a>
+        )}
+      </div>
+
+      <WriteUp sections={sections} />
 
       <Pager slug={project.slug} />
     </div>

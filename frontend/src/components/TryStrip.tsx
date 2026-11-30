@@ -1,37 +1,20 @@
 import { motion } from 'framer-motion'
-import { startNovaTour, useTryIt } from '../features/useTryIt'
+import { startNovaTour } from '../layout/ufoEvents'
+import { useTerminal } from '../terminal/context'
 
 /**
- * The casual side's "this is not a slideshow" panel: the things you can do
- * here, as three buttons, straight after the hero. Without it most visitors
- * scroll past the demos, the terminal and NOVA thinking it is a page to read.
+ * Two buttons straight after the hero for the site's extras. Without them most
+ * visitors scroll past the terminal and NOVA without noticing they are there.
  */
 export default function TryStrip() {
-  const { runDemo, canRunQuick, quickOff, openTerminal, quick } = useTryIt()
+  const terminal = useTerminal()
 
   const tiles = [
-    quickOff ? {
-      color: 'text-acid border-acid/50 hover:bg-acid/10',
-      tag: '○ OFFLINE',
-      title: 'READ A MISSION FILE',
-      body: `${quick?.codename}'s demo is switched off for now. Its file shows what the model does and how well it scores.`,
-      action: 'OPEN FILE',
-      onClick: runDemo,
-    } : {
-      color: 'text-acid border-acid/50 hover:bg-acid/10',
-      tag: canRunQuick ? '● LIVE' : '○ DEMO',
-      title: 'RUN A REAL AI MODEL',
-      body: canRunQuick
-        ? `One tap sends a crack photo to ${quick?.codename}, the deployed model. Verdict and timings in seconds.`
-        : `Open ${quick?.codename} and see how it reads a crack photo.`,
-      action: canRunQuick ? 'RUN IT NOW' : 'OPEN DEMO',
-      onClick: runDemo,
-    },
     {
       color: 'text-neon border-neon/50 hover:bg-neon/10',
       tag: '◈ GUIDE',
       title: 'TAKE THE TOUR',
-      body: 'NOVA, the drone in the corner, flies you round the site, runs the demos and answers questions. It can talk out loud.',
+      body: 'NOVA, the drone in the corner, flies you round the site and answers questions about any project. It can talk out loud.',
       action: 'START TOUR',
       onClick: startNovaTour,
     },
@@ -41,21 +24,13 @@ export default function TryStrip() {
       title: 'HACK THE TERMINAL',
       body: 'A command line built into the site. Type help, projects or neofetch and it answers.',
       action: 'OPEN TERMINAL',
-      onClick: openTerminal,
+      onClick: () => terminal.setOpen(true),
     },
   ]
 
   return (
-    <section aria-labelledby="try-heading" className="pt-4 pb-6">
-      <p className="font-mono text-xs tracking-[0.3em] text-dim">&gt; NOT JUST A PAGE TO READ</p>
-      <h2 id="try-heading" className="mt-2 font-display text-xl font-bold tracking-widest text-text sm:text-2xl">
-        {quickOff ? (
-          <>LOOK AROUND. <span className="text-acid">IT ANSWERS.</span></>
-        ) : (
-          <>EVERYTHING HERE RUNS. <span className="text-acid">TRY IT.</span></>
-        )}
-      </h2>
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
+    <section aria-label="Site extras" className="pt-4 pb-6">
+      <div className="grid gap-4 md:grid-cols-2">
         {tiles.map((t, i) => (
           <motion.button
             key={t.title}

@@ -1,46 +1,24 @@
-// Every command the terminal knows. Commands listed here run in the browser.
-// Anything NOT listed is sent to the backend (POST /api/terminal), so the
-// backend can add commands without touching this file.
+// Every command the terminal knows. They all run in the browser: nothing here
+// talks to a server.
 
 import { PROJECTS } from '../data/projects'
 import { RESUME_FILE, RESUME_URL } from '../data/resume'
 import { HOME, lookup, pretty, resolve } from './fs'
-import { api } from '../config'
 
 // ANSI escape codes: special character sequences that terminals read as
-// "switch colour" instead of printing them.
-//
-// Two palettes, because the same shell runs in both skins: phosphor green on
-// the cyberpunk CRT, and dark ink on the professional side, where bright green
-// on white would be unreadable. Only one skin is mounted at a time, so a single
-// active palette is enough.
+// "switch colour" instead of printing them. The palette is an old green
+// phosphor CRT.
 type Ink = 'neon' | 'hot' | 'acid' | 'dim' | 'user'
 
-const PALETTES: Record<'crt' | 'paper', Record<Ink, string>> = {
-  crt: {
-    neon: '57;255;136', // bright phosphor green
-    hot: '255;176;0', // amber: warnings and errors
-    acid: '190;255;190', // pale green highlight
-    dim: '39;122;72', // faded green
-    user: '255;176;0', // the prompt's user@host, amber like the rest of the CRT
-  },
-  paper: {
-    neon: '14;124;123', // teal, the professional accent
-    hot: '185;28;28', // red: warnings and errors
-    acid: '17;94;89', // deeper teal highlight
-    dim: '107;114;128', // grey
-    user: '17;94;89', // the prompt: teal, because red here would read as an error
-  },
+const PALETTE: Record<Ink, string> = {
+  neon: '57;255;136', // bright phosphor green
+  hot: '255;176;0', // amber: warnings and errors
+  acid: '190;255;190', // pale green highlight
+  dim: '39;122;72', // faded green
+  user: '255;176;0', // the prompt's user@host, amber like the rest of the CRT
 }
 
-let active: keyof typeof PALETTES = 'crt'
-
-/** Called by the terminal window as it mounts, before anything is printed. */
-export const setTerminalPalette = (name: keyof typeof PALETTES) => {
-  active = name
-}
-
-const paint = (ink: Ink) => (s: string) => `\x1b[38;2;${PALETTES[active][ink]}m${s}\x1b[0m`
+const paint = (ink: Ink) => (s: string) => `\x1b[38;2;${PALETTE[ink]}m${s}\x1b[0m`
 
 export const c = {
   neon: paint('neon'),
@@ -73,24 +51,11 @@ const findByCodename = (name = '') => PROJECTS.find((p) => p.codename.toLowerCas
 export const COMMANDS: Record<string, Command> = {
   help: {
     help: 'list every command',
-    run: async () => {
+    run: () => {
       const local = Object.entries(COMMANDS).map(([name, cmd]) => `  ${c.neon(name.padEnd(10))} ${cmd.help}`)
-      let remote: string[]
-      try {
-        // The backend lists its own commands at GET /api/terminal.
-        const res = await fetch(api('/api/terminal'))
-        if (!res.ok) throw new Error(`${res.status}`)
-        const list: { name: string; help: string }[] = await res.json()
-        remote = list.map((cmd) => `  ${c.acid(cmd.name.padEnd(10))} ${cmd.help}`)
-      } catch {
-        remote = [c.dim('  (none found: backend offline, or its /api/terminal route is not mounted)')]
-      }
       return [
-        c.bold('browser commands'),
+        c.bold('commands'),
         ...local,
-        '',
-        c.bold('backend commands') + c.dim('  (run on the server)'),
-        ...remote,
         '',
         c.dim('tips: Tab completes · ↑/↓ history · Ctrl+L clears · Ctrl+C cancels · ` toggles me'),
       ].join('\n')
@@ -156,14 +121,12 @@ export const COMMANDS: Record<string, Command> = {
     run: () =>
       PROJECTS.map(
         (p, i) =>
-          `${c.dim(String(i + 1).padStart(2, '0'))}  ${c.neon(p.codename.padEnd(10))} ${p.title.padEnd(26)} ${
-            p.online ? c.acid('● online') : p.writeup ? c.dim('◆ report') : c.dim('○ offline')
-          }`,
-      ).join('\n') + `\n\n${c.dim('launch one with')} ${c.hot('open <codename>')}`,
+          `${c.dim(String(i + 1).padStart(2, '0'))}  ${c.neon(p.codename.padEnd(10))} ${p.title.padEnd(28)} ${c.dim('◆ on github')}`,
+      ).join('\n') + `\n\n${c.dim('read one with')} ${c.hot('open <codename>')}`,
   },
 
   open: {
-    help: 'launch a mission, e.g. open lexicon',
+    help: 'open a project, e.g. open echo',
     complete: 'project',
     run: (args, ctx) => {
       const p = findByCodename(args[0])
@@ -172,7 +135,7 @@ export const COMMANDS: Record<string, Command> = {
         ctx.navigate(`/projects/${p.slug}`)
         ctx.close()
       }, 400)
-      return c.acid(`launching ${p.codename}...`)
+      return c.acid(`opening ${p.codename}...`)
     },
   },
 
@@ -192,7 +155,7 @@ export const COMMANDS: Record<string, Command> = {
         c.dim('-----------'),
         `${c.neon('os')}       JANIT://SYS v0.1`,
         `${c.neon('role')}     AI/ML engineer`,
-        `${c.neon('stack')}    react · fastapi · pytorch`,
+        `${c.neon('stack')}    python · pytorch · react`,
         `${c.neon('missions')} ${PROJECTS.length}`,
       ]
       return art.map((line, i) => `${c.neon(line)}   ${info[i] ?? ''}`).join('\n')
@@ -235,21 +198,8 @@ export const COMMANDS: Record<string, Command> = {
   exit: { help: 'close the terminal', run: (_, ctx) => (ctx.close(), '') },
 }
 
-/** Anything not defined above is asked of the backend. */
-export async function runRemote(name: string, args: string[]): Promise<string> {
-  try {
-    const res = await fetch(api('/api/terminal'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command: name, args }),
-    })
-    const body = await res.json()
-    if (!res.ok) return c.hot(body.detail ?? `error ${res.status}`)
-    return body.output
-  } catch {
-    return c.hot(`${name}: backend uplink offline`)
-  }
-}
+/** What the shell says to a command it does not know. */
+export const unknown = (name: string) => `${c.hot(`${name}: command not found`)}${c.dim('. type help to see what works')}`
 
 /** Candidates for Tab completion, given the words typed so far. */
 export function completions(words: string[], cwd: string): string[] {
