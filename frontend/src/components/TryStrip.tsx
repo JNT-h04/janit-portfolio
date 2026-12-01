@@ -14,7 +14,7 @@ export default function TryStrip() {
       color: 'text-neon border-neon/50 hover:bg-neon/10',
       tag: '◈ GUIDE',
       title: 'TAKE THE TOUR',
-      body: 'NOVA, the drone in the corner, flies you round the site and answers questions about any project. It can talk out loud.',
+      body: "NOVA, Janit's assistant in the corner, shows you around and answers questions about his projects. It can talk out loud too.",
       action: 'START TOUR',
       onClick: startNovaTour,
     },

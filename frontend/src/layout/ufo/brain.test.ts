@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILE } from '../../data/profile'
 import { PROJECTS } from '../../data/projects'
 import { WRITEUPS } from '../../projects/writeups'
-import { bestNote, brief, chipsFor, projectIn, quoteOf, understand, type Context } from './brain'
+import { aboutHim, answerFrom, bestNote, brief, chipsFor, projectIn, quoteOf, understand, type Context } from './brain'
 
 const ask = (text: string, ctx: Context = {}) => understand(text, PROFILE, ctx)
 
@@ -141,16 +141,16 @@ describe('answers come from the write-ups, never invented', () => {
     expect(ask('Where did the labels come from?', onFracture).say).toMatch(/cluster|PCA|myself/i)
   })
   it('"how accurate is it" on ECHO quotes the held out results', () => {
-    expect(ask('how accurate is it?', onEcho).say).toMatch(/AMI|never looked/i)
+    expect(ask('how accurate is it?', onEcho).say).toMatch(/99\.0%/)
   })
   it('"what did he change" on ECHO tells the revision', () => {
-    expect(ask('What did he change?', onEcho).say).toMatch(/What I changed and why/)
+    expect(ask('What did he change?', onEcho).say).toMatch(/He fixed something important in ECHO\. The first version/)
   })
   it('"what is the catch" on ECHO is honest about its limits', () => {
-    expect(ask("what's the catch?", onEcho).say).toMatch(/Limits|Gemini/)
+    expect(ask("what's the catch?", onEcho).say).toMatch(/some limits|Gemini/)
   })
   it('"is my API key safe" on LEXICON answers from its key section', () => {
-    expect(ask('Is my API key safe?', onLexicon).say).toMatch(/Keeping the key safe/)
+    expect(ask('Is my API key safe?', onLexicon).say).toMatch(/never written to disk/)
   })
   it('"how accurate is it" on SENTINEL quotes the real test numbers', () => {
     const r = ask('how accurate is it?', onSentinel)
@@ -231,5 +231,20 @@ describe('helpers', () => {
   })
   it('projectIn ignores sentences with no project', () => {
     expect(projectIn('where does he study')).toBeUndefined()
+  })
+})
+
+describe('NOVA talks about Janit, never as him', () => {
+  it('turns his first person words into "he"', () => {
+    expect(aboutHim('I made the severity labels myself.')).toBe('He made the severity labels himself.')
+    expect(aboutHim('I like turning data into tools.')).toBe('He likes turning data into tools.')
+    expect(aboutHim('The data that I never looked at.')).toBe('The data that he never looked at.')
+  })
+  it('no project answer says "I" or "my"', () => {
+    for (const [slug, sections] of Object.entries(WRITEUPS))
+      for (const s of sections) expect(answerFrom(slug, s), `${slug} / ${s.heading}`).not.toMatch(/\b(I|I'm|I've|my|My|myself|me)\b/)
+  })
+  it('the internship is told in the third person', () => {
+    expect(ask('tell me about his internship', home).say).toMatch(/^He did an internship at Strategy Fox International as an AI & Software Engineering Intern/)
   })
 })

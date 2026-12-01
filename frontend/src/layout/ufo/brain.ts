@@ -88,12 +88,50 @@ const project = (slug: string) => PROJECTS.find((p) => p.slug === slug) as Proje
 
 export const NUMBER_WORDS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight']
 
+/** "a, b and c" */
+export const andList = (items: string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
+/** How NOVA names each project in a sentence. */
+const SPOKEN_NAME: Record<string, string> = {
+  'meeting-assistant': 'an AI meeting assistant',
+  'fraud-detection': 'credit card fraud detection',
+  'pharma-forecasting': 'pharma sales forecasting',
+  'crack-severity': 'crack severity detection',
+  'book-summarizer': 'a book summarizer',
+}
+
+// Present tense verbs the write-ups use after "I", and their "he" form.
+const HE_FORM: Record<string, string> = {
+  am: 'is', have: 'has', do: 'does', like: 'likes', love: 'loves', enjoy: 'enjoys', build: 'builds',
+  care: 'cares', use: 'uses', work: 'works', want: 'wants', think: 'thinks', try: 'tries', need: 'needs',
+}
+
+/**
+ * Janit's own words ("I wanted minutes where…") as his assistant would say
+ * them ("He wanted minutes where…"), so NOVA never sounds as if it built the
+ * project itself.
+ */
+export function aboutHim(text: string): string {
+  return text
+    .replace(/\bI'm\b/g, "he's")
+    .replace(/\bI've\b/g, "he's")
+    .replace(/\bI'd\b/g, "he'd")
+    .replace(/\bI'll\b/g, "he'll")
+    .replace(/\bI (am|have|do|like|love|enjoy|build|care|use|work|want|think|try|need)\b/g, (_m, v: string) => `he ${HE_FORM[v]}`)
+    .replace(/\bI\b/g, 'he')
+    .replace(/\bmyself\b/g, 'himself')
+    .replace(/\bmy\b/g, 'his')
+    .replace(/\bMy\b/g, 'His')
+    .replace(/\bme\b/g, 'him')
+    .replace(/(^|[.!?]\s+)he\b/g, (_m, before: string) => `${before}He`)
+}
+
 /** What NOVA says about the missions as a whole. */
 function missionsLine(): string {
   const n = PROJECTS.length
-  const titles = PROJECTS.map((p) => p.title.toLowerCase().replace(/^ai /, 'an AI '))
-  const list = `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}`
-  return `${NUMBER_WORDS[n] ?? n} missions: ${list}. Open any one to see how it works and what it scored. The code for every one is on GitHub.`
+  const names = PROJECTS.map((p) => SPOKEN_NAME[p.slug] ?? p.title.toLowerCase())
+  return `He has built ${(NUMBER_WORDS[n] ?? String(n)).toLowerCase()} projects: ${andList(names)}. Pick any one and I'll tell you about it.`
 }
 
 // ------------------------------------------------------------------ project Q&A
@@ -148,8 +186,37 @@ export function bestNote(slug: string, question: string, quoted: string[] = []):
 // Split only where a full stop is followed by a space, so "96.9%" stays whole.
 export const brief = (s: string, n = 2) => s.split(/(?<=[.!?])\s+/).slice(0, n).join(' ').trim()
 
-/** The quote NOVA reads from a section: its first two sentences. */
-export const quoteOf = (s: WriteUpSection) => brief(text(s))
+/** The quote NOVA reads from a section: its first two sentences, about him. */
+export const quoteOf = (s: WriteUpSection) => aboutHim(brief(text(s)))
+
+/** How NOVA leads into each kind of section, the way a person would. {P} is the project. */
+const LEADS: Record<string, string> = {
+  'the problem': "Here's the problem he set out to solve with {P}.",
+  'how it works': "Here's how {P} works.",
+  'checked by code, not trusted': 'He built checks into {P} so it cannot invent anything.',
+  'results on meetings it had never seen': 'He tested {P} on meetings it had never seen.',
+  results: "Here's how {P} did.",
+  'where gemini is still better': 'To be fair, Gemini still does some things better.',
+  'what i changed and why': 'He fixed something important in {P}.',
+  'speed and hosting': "Here's how fast {P} runs.",
+  limits: '{P} does have some limits.',
+  'how it was tested': "Here's how he tested {P}.",
+  'why accuracy is the wrong measure': "Accuracy is misleading here, and here's why.",
+  'what did not work': 'Not everything worked out.',
+  'what did not': 'Not everything worked out.',
+  'the threshold is a business decision': 'He treats the alert threshold as a business decision.',
+  data: "Here's the data behind {P}.",
+  'what worked': "Here's what worked best.",
+  'where the severity labels came from': "Here's where the severity labels came from.",
+  'keeping the key safe': 'He made sure your API key stays safe.',
+}
+
+/** A section as NOVA says it: a short lead in, then the quote. */
+export function answerFrom(slug: string, s: WriteUpSection): string {
+  if (s.say) return s.say
+  const lead = (LEADS[s.heading.toLowerCase()] ?? `${aboutHim(s.heading)}.`).replace('{P}', project(slug).codename)
+  return `${lead} ${quoteOf(s)}`
+}
 
 // "how accurate is it", "what did not work": a question about a project
 const QUESTION = has('how', 'what~', 'which', 'why', 'is', 'are', 'was', 'were', 'does', 'did', 'can', 'accura~', 'catch', 'limit~', 'weak~', 'data~', 'train~', 'good', 'trust', 'explain', 'tell', 'safe')
@@ -175,24 +242,24 @@ const profileLink = (p: Profile | null, label: string) => p?.links.find((l) => l
 
 const RULES: Rule[] = [
   // controls first: they must always work, whatever else the sentence says
-  { words: has('stop', 'quiet', 'shush', 'silence', 'shut up'), act: () => ({ kind: 'stop', say: 'Going quiet.' }) },
-  { words: has('mute', 'voice off', 'turn off (the )?voice', 'no voice', 'no sound'), act: () => ({ kind: 'voice', on: false, say: 'Voice off. I will stick to text.' }) },
-  { words: has('unmute', 'voice on', 'turn on (the )?voice', 'speak', 'talk out loud', 'read (it )?(out|aloud)', 'out loud'), act: () => ({ kind: 'voice', on: true, say: 'Voice on. I will read my answers out loud.' }) },
-  { words: has('bye', 'goodbye', 'hide', 'go away', 'dismiss', 'close', 'cloak', 'leave'), act: () => ({ kind: 'hide', say: 'Cloaking. Click the NOVA beacon, or press N, when you need me.' }) },
-  { words: has('thanks', 'thank you', 'thx', 'cool', 'nice', 'awesome', 'great'), act: () => ({ kind: 'say', say: 'Anytime, human.' }) },
-  { words: has('tour', 'show me around', 'guide me', 'walk me through'), act: () => ({ kind: 'tour', say: 'Buckle up. Thirty second tour, starting now.' }) },
-  { words: has('help', 'what can you', 'commands', 'options', 'what do you do', 'how do i use you'), act: () => ({ kind: 'say', say: 'I can fly you around ("next project", "go back"), answer questions about any project ("how accurate is it?", "what\'s the catch?"), open the code on GitHub, fetch the résumé, open the terminal, or take you to contact.' }) },
-  { words: has('who are you', 'your name', 'what are you', 'nova', 'are you (an? )?(ai|bot|robot|real)'), act: () => ({ kind: 'say', say: "I'm NOVA, the tour drone. I only repeat what is on this site, so I never make things up about Janit." }) },
+  { words: has('stop', 'quiet', 'shush', 'silence', 'shut up'), act: () => ({ kind: 'stop', say: "Okay, I'll be quiet." }) },
+  { words: has('mute', 'voice off', 'turn off (the )?voice', 'no voice', 'no sound'), act: () => ({ kind: 'voice', on: false, say: "Okay, voice off. I'll just type from now on." }) },
+  { words: has('unmute', 'voice on', 'turn on (the )?voice', 'speak', 'talk out loud', 'read (it )?(out|aloud)', 'out loud'), act: () => ({ kind: 'voice', on: true, say: "Sure, I'll read my answers out loud." }) },
+  { words: has('bye', 'goodbye', 'hide', 'go away', 'dismiss', 'close', 'cloak', 'leave'), act: () => ({ kind: 'hide', say: "Okay, I'll get out of your way. Click the NOVA button or press N when you need me." }) },
+  { words: has('thanks', 'thank you', 'thx', 'cool', 'nice', 'awesome', 'great'), act: () => ({ kind: 'say', say: "You're welcome!" }) },
+  { words: has('tour', 'show me around', 'guide me', 'walk me through'), act: () => ({ kind: 'tour', say: "Sure, let me show you around. It only takes thirty seconds." }) },
+  { words: has('help', 'what can you', 'commands', 'options', 'what do you do', 'how do i use you'), act: () => ({ kind: 'say', say: 'I can tell you about any of his projects, like how accurate it is or what the catch is. I can also take you to the next project, open his code on GitHub, download his résumé, open the terminal or take you to the contact form.' }) },
+  { words: has('who are you', 'your name', 'what are you', 'nova', 'are you (an? )?(ai|bot|robot|real)'), act: () => ({ kind: 'say', say: "I'm NOVA, Janit's assistant. I can tell you about his projects, his internship and his skills, and everything I say comes straight from this site." }) },
 
   // there are no live demos: say so, and point at what there is instead
   {
     words: has('try', 'run it', 'demo~', 'upload~', 'sample~', 'test it'),
     act: (t, _p, ctx) => {
       const slug = projectIn(t) ?? ctx.page
-      if (!slug) return { kind: 'say', say: 'There are no live demos on this site. Each project page explains how it works and what it scored, and the code is on GitHub.' }
+      if (!slug) return { kind: 'say', say: "There are no live demos here, but I can tell you how each project works and how it did, and all the code is on GitHub." }
       const p = project(slug)
-      const extra = p.results ? ' Its project site, linked at the top of the page, also shows the real output on four test meetings.' : ''
-      return { kind: 'say', say: `${p.codename} has no live demo here. Its page covers how it works and what it scored, and the code is on GitHub.${extra}`, topic: slug }
+      const extra = p.results ? ' He also made a project site, linked at the top of the page, that shows the real output on four test meetings.' : ''
+      return { kind: 'say', say: `${p.codename} has no live demo here, but I can tell you how it works and how it did, and the code is on GitHub.${extra}`, topic: slug }
     },
   },
 
@@ -206,16 +273,16 @@ const RULES: Rule[] = [
       return openProject(next.slug)
     },
   },
-  { words: has('go back', 'back', 'previous page', 'return'), act: () => ({ kind: 'back', say: 'Reversing thrusters.' }) },
-  { words: has('scroll down', 'down', 'keep going', 'lower', 'further'), act: () => ({ kind: 'scroll', dir: 'down', say: 'Descending.' }) },
-  { words: has('scroll up', 'up', 'higher'), act: () => ({ kind: 'scroll', dir: 'up', say: 'Climbing.' }) },
+  { words: has('go back', 'back', 'previous page', 'return'), act: () => ({ kind: 'back', say: 'Sure, going back.' }) },
+  { words: has('scroll down', 'down', 'keep going', 'lower', 'further'), act: () => ({ kind: 'scroll', dir: 'down', say: 'Scrolling down.' }) },
+  { words: has('scroll up', 'up', 'higher'), act: () => ({ kind: 'scroll', dir: 'up', say: 'Scrolling up.' }) },
 
   // the code: a project's own repository on its page, his GitHub everywhere else
   {
     words: has('github', 'git hub', 'code', 'repo~', 'source'),
     act: (t, p, ctx) => {
       const slug = projectIn(t) ?? ctx.page
-      if (slug) return { kind: 'link', url: project(slug).repo, say: `Opening the ${project(slug).codename} repository in a new tab.`, topic: slug }
+      if (slug) return { kind: 'link', url: project(slug).repo, say: `Opening the code for ${project(slug).codename} in a new tab.`, topic: slug }
       const url = profileLink(p, 'github')
       return url ? { kind: 'link', url, say: 'Opening his GitHub in a new tab.' } : undefined
     },
@@ -228,7 +295,7 @@ const RULES: Rule[] = [
       const slug = projectIn(t) ?? (/\b(this|it|project|model)\b/i.test(t) ? ctx.page ?? ctx.topic : undefined)
       if (!slug) return undefined
       const p = project(slug)
-      return { kind: 'say', say: `${p.codename} is built with ${p.stack.join(', ')}.`, topic: slug }
+      return { kind: 'say', say: `He built ${p.codename} with ${andList(p.stack)}.`, topic: slug }
     },
   },
   {
@@ -237,8 +304,8 @@ const RULES: Rule[] = [
       if (!ctx.topic) return undefined
       const quoted = ctx.quoted ?? []
       const s = bestNote(ctx.topic, '', quoted)
-      if (!s) return { kind: 'say', say: `That is everything I know about ${project(ctx.topic).codename}. Ask about another mission?`, topic: ctx.topic, quoted }
-      return { kind: 'say', say: `${s.heading}: ${quoteOf(s)}`, topic: ctx.topic, quoted: [...quoted, s.heading] }
+      if (!s) return { kind: 'say', say: `That's everything I know about ${project(ctx.topic).codename}. Want to hear about another project?`, topic: ctx.topic, quoted }
+      return { kind: 'say', say: answerFrom(ctx.topic, s), topic: ctx.topic, quoted: [...quoted, s.heading] }
     },
   },
   {
@@ -249,7 +316,7 @@ const RULES: Rule[] = [
       if (!slug) return undefined
       const s = bestNote(slug, t)
       if (!s) return undefined
-      return { kind: 'say', say: `${project(slug).codename} · ${s.heading}: ${quoteOf(s)}`, topic: slug, quoted: [s.heading] }
+      return { kind: 'say', say: answerFrom(slug, s), topic: slug, quoted: [s.heading] }
     },
   },
 
@@ -257,8 +324,8 @@ const RULES: Rule[] = [
   ...PROJECTS.map<Rule>((p) => ({ words: PROJECT_WORDS[p.slug], act: () => openProject(p.slug) })),
 
   // the rest of the site
-  { words: has('r[eé]sum~', 'cv', 'dossier'), act: () => ({ kind: 'resume', say: 'Beaming the one page résumé down to you now.' }) },
-  { words: has('terminal', 'console', 'shell', 'hack~', 'command line'), act: () => ({ kind: 'terminal', say: 'Terminal open. Type help. It is a sandbox, so you cannot break anything.' }) },
+  { words: has('r[eé]sum~', 'cv', 'dossier'), act: () => ({ kind: 'resume', say: "Here's his résumé. It's downloading now." }) },
+  { words: has('terminal', 'console', 'shell', 'hack~', 'command line'), act: () => ({ kind: 'terminal', say: "Here's the terminal. Type help to see what it can do. It's a sandbox, so you can't break anything." }) },
   {
     words: has('linkedin', 'linked in'),
     act: (_t, p) => {
@@ -266,40 +333,50 @@ const RULES: Rule[] = [
       return url ? { kind: 'link', url, say: 'Opening his LinkedIn in a new tab.' } : undefined
     },
   },
-  { words: has('copy', 'clipboard'), act: () => ({ kind: 'copy-email', say: 'Email address copied to your clipboard.' }) },
-  { words: has('write', 'send (him )?(a )?message', 'email him', 'mail him', 'message him', 'get in touch'), act: () => ({ kind: 'write', say: 'The form is ready and the cursor is in it. Type away.' }) },
+  { words: has('copy', 'clipboard'), act: () => ({ kind: 'copy-email', say: 'Done, his email address is copied to your clipboard.' }) },
+  { words: has('write', 'send (him )?(a )?message', 'email him', 'mail him', 'message him', 'get in touch'), act: () => ({ kind: 'write', say: 'The form is ready. Just start typing.' }) },
   { words: has('project~', 'mission~', 'work', 'built', 'portfolio', 'report~'), act: () => ({ kind: 'goto', section: 'missions', say: missionsLine() }) },
   { words: has('skill~', 'stack', 'tech~', 'language~', 'loadout', 'tool~', 'know'), act: (_t, p) => ({ kind: 'goto', section: 'loadout', say: skillsLine(p) }) },
   { words: has('experience~', 'intern~', 'job~', 'worked', 'compan~'), act: (_t, p) => ({ kind: 'goto', section: 'experience', say: experienceLine(p) }) },
   { words: has('stud~', 'college', 'university', 'education', 'cgpa', 'gpa', 'degree', 'vit', 'grade~'), act: (_t, p) => ({ kind: 'goto', section: 'operator', say: educationLine(p) }) },
-  { words: has('contact~', 'hire', 'hiring', 'email~', 'mail', 'reach', 'message', 'talk to him', 'available', 'open to'), act: () => ({ kind: 'goto', section: 'contact', say: 'Contact is right here. The form opens your own mail app with your message written in.' }) },
+  { words: has('contact~', 'hire', 'hiring', 'email~', 'mail', 'reach', 'message', 'talk to him', 'available', 'open to'), act: () => ({ kind: 'goto', section: 'contact', say: "Here's how to reach him. The form opens your own mail app with your message already written in." }) },
   { words: has('who', 'about', 'janit', 'operator', 'him'), act: (_t, p) => ({ kind: 'goto', section: 'operator', say: aboutLine(p) }) },
-  { words: has('home', 'top', 'beginning', 'start'), act: () => ({ kind: 'goto', section: 'top', say: 'Back to the launch pad.' }) },
-  { words: has('hi', 'hello', 'hey', 'yo', 'sup', 'greetings'), act: () => ({ kind: 'say', say: 'Greetings, human. Ask me where anything is, or say "tour".' }) },
+  { words: has('home', 'top', 'beginning', 'start'), act: () => ({ kind: 'goto', section: 'top', say: 'Taking you back to the top.' }) },
+  { words: has('hi', 'hello', 'hey', 'yo', 'sup', 'greetings'), act: () => ({ kind: 'say', say: "Hi there! I'm NOVA, Janit's assistant. Ask me about his work, or say tour and I'll show you around." }) },
 ]
 
 function openProject(slug: string): Draft {
-  return { kind: 'project', slug, say: `Opening ${project(slug).codename}…`, topic: slug }
+  return { kind: 'project', slug, say: `Opening ${project(slug).codename}.`, topic: slug }
 }
 
 function skillsLine(p: Profile | null) {
-  if (!p) return 'The loadout lists everything he works with.'
-  const pick = (group: string, n: number) => p.skills.find((g) => g.group === group)?.items.slice(0, n).join(', ')
-  return `Main weapons: ${pick('Languages', 2)}. For ML, ${pick('ML & AI', 3)}. And ${pick('Backend & Web', 2)} to ship it.`
+  if (!p) return 'Here is everything he works with.'
+  const pick = (group: string, n: number) => andList(p.skills.find((g) => g.group === group)?.items.slice(0, n) ?? [])
+  return `He mostly works in ${pick('Languages', 2)}. For machine learning he uses ${pick('ML & AI', 3)}, and he builds the apps around his models with ${pick('Backend & Web', 2)}.`
 }
 
 function experienceLine(p: Profile | null) {
   const e = p?.experience[0]
-  return e ? `${e.title} at ${e.company}, ${e.period}. The headline: ${e.points[0]}` : 'Experience is listed here.'
+  if (!e) return 'His experience is listed here.'
+  const company = e.company.replace(/,?\s*Pvt\.?\s*Ltd\.?$/i, '')
+  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+  const article = /^[aeiou]/i.test(e.title) ? 'an' : 'a'
+  const more = e.points[1] ? ` He also ${lower(e.points[1])}` : ''
+  return `He did an internship at ${company} as ${article} ${e.title}, from ${e.period}. There, he ${lower(e.points[0])}${more}`
 }
 
 function educationLine(p: Profile | null) {
   const e = p?.education[0]
-  return e ? `${e.degree} at ${e.school}, ${e.period}. ${e.detail.split('·')[0].trim()}.` : 'Education is in the operator file.'
+  if (!e) return 'His education is listed here.'
+  const cgpa = e.detail.match(/CGPA\s*([\d.]+)\s*\/\s*(\d+)/)
+  const score = cgpa ? ` His CGPA is ${cgpa[1]} out of ${cgpa[2]}.` : ''
+  return `He's studying for a ${e.degree.replace(', ', ' in ')} at ${e.school}, from ${e.period}.${score}`
 }
 
 function aboutLine(p: Profile | null) {
-  return p ? `${p.name}, ${p.role}. ${p.tagline}` : 'Janit builds machine learning projects end to end.'
+  if (!p) return 'Janit builds machine learning projects end to end.'
+  const role = p.role.replace(/Engineer/, 'engineer')
+  return `${p.name} is ${/^[aeiou]/i.test(role) ? 'an' : 'a'} ${role} from ${p.location.split(',')[0]}. ${aboutHim(p.tagline)}`
 }
 
 /** What to do with a sentence, given where the visitor is. Always answers. */
@@ -311,7 +388,7 @@ export function understand(input: string, profile: Profile | null, ctx: Context 
     topic: d.topic ?? ctx.topic,
     quoted: d.quoted ?? (d.topic && d.topic !== ctx.topic ? [] : ctx.quoted),
   })
-  if (!said) return finish({ kind: 'say', say: 'I heard static. Try again?' })
+  if (!said) return finish({ kind: 'say', say: "Sorry, I didn't catch that. Could you try again?" })
   for (const rule of RULES) {
     if (!rule.words.test(said)) continue
     const reply = rule.act(said, profile, ctx)
@@ -319,5 +396,5 @@ export function understand(input: string, profile: Profile | null, ctx: Context 
   }
   const near = projectIn(said)
   if (near) return finish(openProject(near))
-  return finish({ kind: 'say', say: "My map doesn't cover that one. Try one of these, or ask about a project by name." })
+  return finish({ kind: 'say', say: "Sorry, I'm not sure about that one. Try one of these, or ask me about a project by name." })
 }

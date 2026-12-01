@@ -200,7 +200,7 @@ function CyberMenu({ onClose }: { onClose: () => void }) {
         </button>
         <button onClick={then(startNovaTour)} className={row}>
           <span className="text-acid">&#9654; take the guided tour</span>
-          <span className="text-xs text-dim">NOVA, the talking drone</span>
+          <span className="text-xs text-dim">with NOVA, his assistant</span>
         </button>
         <button onClick={then(() => terminal.setOpen(true))} className={row}>
           <span className="text-acid">&gt;_ open the terminal</span>

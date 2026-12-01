@@ -18,6 +18,8 @@ export type Section = {
   heading: string
   /** One string per paragraph. */
   body: string[]
+  /** What NOVA says for this section when its opening sentences are not the answer. */
+  say?: string
   table?: Table
   /** A limitation the reader should not miss, shown in the warning colour. */
   warn?: true
@@ -45,6 +47,7 @@ const ECHO: Section[] = [
   },
   {
     heading: 'Results on meetings it had never seen',
+    say: 'He tested ECHO on four meetings it had never seen, about 1.7 hours of audio. It credited 99.0% of words to the right speaker, against 81.6% for Gemini, and it never gave anyone a wrong name.',
     body: [
       'I scored ECHO against the human annotations of the AMI Meeting Corpus on four meetings, about 1.7 hours of audio, that I never looked at while building it. The code was frozen before that run. Gemini received the same audio and was asked for the same minutes as a cloud reference.',
     ],

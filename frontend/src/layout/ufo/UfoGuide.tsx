@@ -196,7 +196,7 @@ export default function UfoGuide() {
           if (first) {
             store.set(SEEN_KEY, 'seen')
             setOfferTour(true)
-            say("Greetings, human. I'm NOVA, your tour drone. Want the thirty-second tour?")
+            say("Hi, I'm NOVA, Janit's assistant. Want a quick thirty second tour?")
           }
         }, 80)
       },
@@ -263,7 +263,7 @@ export default function UfoGuide() {
   const endTour = () => {
     setStep(null)
     goHome()
-    say('Tour ended. Ask me anything, or say "tour" to go again.', { chips: chipsFor(page) })
+    say("That's the end of the tour. Ask me anything, or say tour to go again.", { chips: chipsFor(page) })
   }
 
   // -------------------------------------------------------------- actions
@@ -314,7 +314,7 @@ export default function UfoGuide() {
           const email = EMAIL
           navigator.clipboard?.writeText(email).then(
             () => say(`${r.say} (${email})`, opts),
-            () => say(`Your browser blocked the clipboard. It's ${email}.`, opts),
+            () => say(`Your browser blocked the clipboard, but his email is ${email}.`, opts),
           )
           return
         }
@@ -425,7 +425,7 @@ export default function UfoGuide() {
   const summon = useCallback(() => {
     setCloaked(false)
     setOpen(true)
-    if (!line || step === null) say(step === null ? 'What do you need?' : TOUR[step].say, { chips: chipsFor(page) })
+    if (!line || step === null) say(step === null ? 'How can I help?' : TOUR[step].say, { chips: chipsFor(page) })
     window.setTimeout(() => input.current?.focus(), 60)
   }, [line, step, say, page])
 
@@ -571,7 +571,7 @@ export default function UfoGuide() {
                   <button
                     onClick={() => {
                       setOfferTour(false)
-                      say('Roger. Ask me anything, or click me later.', { chips: chipsFor(page) })
+                      say('No problem. Ask me anything, or click me later.', { chips: chipsFor(page) })
                     }}
                     className="border border-dim px-3 py-1 text-dim hover:border-neon hover:text-neon"
                   >
