@@ -6,15 +6,18 @@
     <!--
       Source for Janit_B_Resume.pdf. Rebuild with:  npm run resume  (from frontend/)
 
-      Deliberately plain: one column, real selectable text, standard section
-      headings, no tables, no graphics, no text inside images. Applicant
-      tracking systems parse this cleanly, which a two-column designed CV
-      often fails to do.
+      Built for applicant tracking systems: one column, real selectable text,
+      standard section headings, no tables, graphics or text inside images.
+      Headings have no letter spacing (spaced letters come out of a PDF as
+      "E D U C A T I O N", which a parser does not recognise), every date sits
+      on the same line as the entry it belongs to, and hyphenated words are
+      kept whole (class nb) so a keyword is never split across two lines.
+      Every number in the projects comes from that project's GitHub repository.
     -->
     <style>
       @page {
         size: A4;
-        margin: 11mm 13mm;
+        margin: 8mm 11mm;
       }
 
       * {
@@ -29,9 +32,10 @@
       body {
         margin: 0;
         font-family: 'Calibri', 'Carlito', 'Segoe UI', system-ui, sans-serif;
-        font-size: 9.4pt;
-        line-height: 1.23;
+        font-size: 9.5pt;
+        line-height: 1.2;
         color: #14181f;
+        hyphens: manual;
       }
 
       a {
@@ -39,23 +43,33 @@
         text-decoration: none;
       }
 
+      .nb {
+        white-space: nowrap;
+      }
+
       header {
         text-align: center;
-        padding-bottom: 5pt;
+        padding-bottom: 4pt;
         border-bottom: 1.1pt solid #14181f;
       }
 
       h1 {
         margin: 0;
-        font-size: 19.5pt;
+        font-size: 21pt;
         font-weight: 700;
-        letter-spacing: 2.2pt;
-        text-transform: uppercase;
+        line-height: 1.1;
+      }
+
+      .headline {
+        margin-top: 1.5pt;
+        font-size: 10.4pt;
+        font-weight: 700;
+        color: #2c333d;
       }
 
       .contact {
-        margin-top: 3pt;
-        font-size: 9.1pt;
+        margin-top: 2pt;
+        font-size: 9.6pt;
         color: #2c333d;
       }
 
@@ -69,12 +83,11 @@
       }
 
       h2 {
-        margin: 6pt 0 2.5pt;
+        margin: 5pt 0 2pt;
         padding-bottom: 1.5pt;
         border-bottom: 0.7pt solid #b9bfc7;
-        font-size: 10.2pt;
+        font-size: 11pt;
         font-weight: 700;
-        letter-spacing: 1.3pt;
         text-transform: uppercase;
       }
 
@@ -83,7 +96,6 @@
       }
 
       .summary {
-        margin-top: 2pt;
         text-align: justify;
       }
 
@@ -98,19 +110,13 @@
         font-weight: 700;
       }
 
-      .where {
-        font-style: italic;
-        color: #2c333d;
-      }
-
       .when {
         white-space: nowrap;
-        font-size: 9.2pt;
         color: #2c333d;
       }
 
       .entry {
-        margin-top: 3.4pt;
+        margin-top: 3.5pt;
       }
 
       .entry:first-of-type {
@@ -118,17 +124,18 @@
       }
 
       .stack {
-        font-size: 9pt;
+        font-size: 9.2pt;
         color: #3c434d;
       }
 
       ul {
-        margin: 2pt 0 0;
+        margin: 1.5pt 0 0;
         padding-left: 13pt;
       }
 
       li {
-        margin-top: 1pt;
+        margin-top: 0.8pt;
+        text-align: justify;
       }
 
       li::marker {
@@ -139,11 +146,7 @@
         margin-top: 1.8pt;
       }
 
-      .skills b {
-        font-weight: 700;
-      }
-
-      strong {
+      b {
         font-weight: 700;
       }
     </style>
@@ -152,121 +155,157 @@
   <body>
     <header>
       <h1>Janit B</h1>
+      <p class="headline">AI/ML Intern | Machine Learning, Deep Learning, Generative AI, NLP, Computer Vision</p>
       <p class="contact">
         <span>Salem, Tamil Nadu, India</span><span class="sep">|</span>
+        <span><a href="tel:+916380286204">+91 6380286204</a></span><span class="sep">|</span>
         <span><a href="mailto:janit.b2006@gmail.com">janit.b2006@gmail.com</a></span><span class="sep">|</span>
         <span><a href="https://linkedin.com/in/janit2006">linkedin.com/in/janit2006</a></span><span class="sep">|</span>
         <span><a href="https://github.com/JNT-h04">github.com/JNT-h04</a></span>
       </p>
     </header>
 
-    <h2>Professional Summary</h2>
+    <h2>Summary</h2>
     <p class="summary">
-      Computer Science undergraduate (AI &amp; ML specialization) with a strong foundation in Object-Oriented Programming,
-      Data Structures &amp; Algorithms, and REST API development. Hands-on experience building and deploying full-stack AI
-      applications, integrating APIs into production client workflows, and collaborating across cross-functional teams.
-      Seeking a Software Engineer role to apply core software engineering fundamentals alongside applied AI/ML experience.
+      Final year B.Tech Computer Science (AI &amp; ML) student seeking an AI/ML Intern role, building <span class="nb">end-to-end</span> machine
+      learning, deep learning and generative AI systems in Python. Built an LLM and RAG meeting assistant that beat Google
+      Gemini on speaker attribution (99.0% vs 81.6%), a fraud detection model with 90% precision on unseen transactions and
+      a CNN computer vision model with 96.9% validation accuracy, using PyTorch, TensorFlow, <span class="nb">scikit-learn</span>,
+      LangChain and FastAPI.
     </p>
 
     <h2>Education</h2>
     <div class="entry">
       <div class="row">
-        <span class="role">Vellore Institute of Technology, Chennai</span>
-        <span class="when">2023 to Present</span>
+        <span><span class="role">Vellore Institute of Technology, Chennai</span></span>
+        <span class="when">2023 – 2027 (Expected)</span>
       </div>
       <p>B.Tech, Computer Science and Engineering (Artificial Intelligence and Machine Learning) | CGPA: 8.24/10</p>
+      <p class="stack">Coursework: Data Structures &amp; Algorithms, Object-Oriented Programming, DBMS, Operating Systems, Computer Networks</p>
     </div>
     <div class="entry">
       <div class="row">
-        <span class="role">Sri Chaitanya School, Salem</span>
-        <span class="when">Until 2023</span>
+        <span><span class="role">Sri Chaitanya School, Salem</span></span>
+        <span class="when">2023</span>
       </div>
-      <p>Class 12th: 83.8% &nbsp;|&nbsp; Class 10th: 86.2%</p>
+      <p>Class XII: 83.8% | Class X: 86.2%</p>
     </div>
 
-    <h2>Internship Experience</h2>
+    <h2>Experience</h2>
     <div class="entry">
       <div class="row">
-        <span class="role">Strategy Fox International Pvt. Ltd. | AI &amp; Software Engineering Intern</span>
-        <span class="when">May 2026 to June 2026</span>
+        <span><span class="role">AI &amp; Software Engineering Intern</span> | Strategy Fox International Pvt. Ltd.</span>
+        <span class="when">May 2026 – June 2026</span>
       </div>
       <ul>
         <li>
-          Developed a real-time AI voice agent using ElevenLabs, integrating REST APIs and dynamic variables into
-          conversational workflows to automate customer support processes.
+          Automated manual customer <span class="nb">follow-up</span> calls by building a <span class="nb">real-time</span> conversational AI
+          voice agent on ElevenLabs.
         </li>
         <li>
-          Built and integrated AI-driven conversational flows using object-oriented backend logic and REST API calls,
-          automating business processes for live client systems.
+          Enabled the agent to answer <span class="nb">order-specific</span> questions <span class="nb">mid-call</span> by engineering <span class="nb">object-oriented</span> Python backend
+          logic and REST API integrations that fetched each customer's live order details through dynamic variables.
         </li>
         <li>
-          Customized and maintained Shopify e-commerce websites for client projects, including feature enhancements,
-          store configuration, and ongoing maintenance.
+          Shipped feature enhancements, bug fixes and store configuration for live client Shopify
+          <span class="nb">e-commerce</span> stores.
         </li>
         <li>
-          Collaborated with cross-functional teams, including design, product, and client stakeholders, to deliver
-          production-ready AI and e-commerce solutions.
+          Delivered AI and <span class="nb">e-commerce</span> features from requirements to <span class="nb">go-live</span> with design, product
+          and client stakeholders.
+        </li>
+      </ul>
+    </div>
+
+    <h2>Projects</h2>
+
+    <div class="entry">
+      <div class="row">
+        <span class="role">ECHO: AI Meeting Assistant with LLMs, RAG and Speech AI</span>
+        <a class="when" href="https://github.com/JNT-h04/ai-meeting-assistant">github.com/JNT-h04/ai-meeting-assistant</a>
+      </div>
+      <p class="stack"><i>Python, PyTorch, <span class="nb">faster-whisper</span>, pyannote 3.1, <span class="nb">Qwen2.5-3B</span> (llama.cpp), LangChain, FAISS, FastAPI, Docker, pytest</i></p>
+      <ul>
+        <li>
+          Achieved 99.0% <span class="nb">speaker-attributed</span> word accuracy on <span class="nb">held-out</span> AMI meetings (vs 81.6% for
+          Google Gemini) by building a speech pipeline of <span class="nb">faster-whisper</span> speech recognition,
+          pyannote speaker diarization and <span class="nb">word-level</span> speaker alignment.
+        </li>
+        <li>
+          Raised word attribution from 90.2% to 99.0% at an unchanged 21.6% diarization error rate (vs 42.0% for Gemini)
+          by diagnosing a <span class="nb">segment-level</span> alignment bug and assigning speakers word by word.
+        </li>
+        <li>
+          Produced 0 hallucinated speaker names on unseen meetings by constraining a local LLM
+          (<span class="nb">Qwen2.5-3B</span>) to <span class="nb">schema-validated</span> JSON and verifying every name, decision and action item
+          against transcript evidence in code.
+        </li>
+        <li>
+          Delivered <span class="nb">timestamp-cited</span> meeting Q&amp;A by implementing hybrid <span class="nb">retrieval-augmented</span> generation (RAG) with
+          LangChain, BM25 and FAISS vector search, served by a Dockerized FastAPI service at about real time on 2 CPU
+          cores; evaluated with WER, DER and ROUGE.
+        </li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="row">
+        <span class="role">SENTINEL: Credit Card Fraud Detection with XGBoost and LightGBM</span>
+        <a class="when" href="https://github.com/JNT-h04/fraud-detection-xgboost-lightgbm">github.com/JNT-h04/fraud-detection-xgboost-lightgbm</a>
+      </div>
+      <p class="stack"><i>Python, XGBoost, LightGBM, <span class="nb">scikit-learn</span>, pandas, NumPy, Matplotlib</i></p>
+      <ul>
+        <li>
+          Caught 75% of fraud at 90% precision (<span class="nb">PR-AUC</span> 0.798) and flagged 66% of the fraudulent amount
+          in 56,746 unseen future transactions by training a <span class="nb">class-weighted</span> XGBoost classifier on 284,807 transactions
+          with only 0.17% fraud.
+        </li>
+        <li>
+          Prevented a 10% overstated score (<span class="nb">PR-AUC</span> 0.877 vs 0.798) by designing a <span class="nb">leakage-free</span>,
+          <span class="nb">time-based</span> train, validation and test split, and benchmarked engineered time and
+          transaction velocity features against the raw inputs.
+        </li>
+        <li>
+          Selected the model and alert threshold on validation data by comparing XGBoost, LightGBM and logistic regression
+          over 5 random seeds, and quantified the <span class="nb">precision-recall</span> <span class="nb">trade-off</span> (80% recall cuts
+          precision from 0.90 to 0.40).
+        </li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="row">
+        <span class="role">Structural Crack Severity Detection with Deep Learning</span>
+        <a class="when" href="https://github.com/JNT-h04/structural-crack-detection">github.com/JNT-h04/structural-crack-detection</a>
+      </div>
+      <p class="stack"><i>Python, TensorFlow, Keras, ResNet50, OpenCV, <span class="nb">scikit-learn</span>, Streamlit</i></p>
+      <ul>
+        <li>
+          Achieved 96.9% validation accuracy on 6,003 images across 4 crack severity classes by <span class="nb">fine-tuning</span> an
+          <span class="nb">ImageNet-pretrained</span> ResNet50 CNN end to end (transfer learning) on 30,015 concrete images.
+        </li>
+        <li>
+          Created severity labels for a dataset that only marked crack presence by clustering ResNet50 embeddings with
+          PCA and MiniBatchKMeans (silhouette score 0.30), then reviewing and naming each cluster.
+        </li>
+        <li>
+          Built a Streamlit web app that pairs the CNN with OpenCV image processing (Canny edge detection, Hough
+          transform) to estimate crack width, length, likely age and cause from a single photo.
         </li>
       </ul>
     </div>
 
     <h2>Technical Skills</h2>
     <div class="skills">
-      <p><b>Languages:</b> Python, Java, C++, SQL, C</p>
-      <p><b>Core CS Fundamentals:</b> Object-Oriented Programming (OOP), Data Structures &amp; Algorithms (DSA), REST API Development, Software Design Principles</p>
-      <p><b>AI/ML &amp; Frameworks:</b> PyTorch, TensorFlow, Scikit-learn, CNN, LSTM, Transformers, Hugging Face, LangChain, FAISS, RAG, FastAPI, Streamlit</p>
-      <p><b>Tools &amp; Platforms:</b> Git, GitHub, AWS, Shopify, ElevenLabs, VS Code</p>
+      <p><b>Languages:</b> Python, SQL, Java, C++, C, TypeScript</p>
+      <p><b>Machine Learning:</b> <span class="nb">scikit-learn</span>, XGBoost, LightGBM, Classification, Clustering, Feature Engineering, Data Preprocessing, Model Evaluation (Precision, Recall, <span class="nb">PR-AUC</span>)</p>
+      <p><b>Deep Learning and Computer Vision:</b> PyTorch, TensorFlow, Keras, CNN, ResNet, Transfer Learning, <span class="nb">Fine-Tuning</span>, LSTM, OpenCV</p>
+      <p><b>Generative AI and NLP:</b> Large Language Models (LLMs), RAG, LangChain, FAISS Vector Search, Hugging Face Transformers, Prompt Engineering, Speech Recognition (Whisper), Gemini API, AI Agents</p>
+      <p><b>Data and Tools:</b> pandas, NumPy, Matplotlib, Jupyter, Google Colab, Git, GitHub, Docker, FastAPI, REST APIs, Streamlit, pytest, AWS</p>
+      <p><b>CS Fundamentals:</b> Data Structures &amp; Algorithms, Object-Oriented Programming (OOP), DBMS, Operating Systems, Computer Networks</p>
     </div>
 
-    <h2>Projects</h2>
-
-    <div class="entry">
-      <p class="role">ECHO: Meeting Intelligence with Verified Open Models</p>
-      <p class="stack"><i>Python, faster-whisper, pyannote, Qwen2.5 (llama.cpp), LangChain, FAISS, FastAPI</i></p>
-      <ul>
-        <li>
-          Built a speech pipeline (faster-whisper, pyannote 3.1, word-level speaker alignment) that credits 99.0% of words
-          to the correct speaker on held-out AMI meetings vs 81.6% for Gemini, with half its diarization error (21.6% vs 42.0%).
-        </li>
-        <li>
-          Designed an evidence-checked LLM layer (Qwen2.5-3B, schema-constrained JSON) whose speaker names, decisions and
-          action items are kept only when code verifies a transcript line: 0 wrong names on unseen meetings.
-        </li>
-        <li>
-          Added LangChain hybrid RAG (BM25 + FAISS) with cited timestamps and a FastAPI job API running at about real time
-          on 2 CPU cores; evaluated with WER, DER, word attribution and ROUGE on a frozen held-out split.
-        </li>
-      </ul>
-    </div>
-
-    <div class="entry">
-      <p class="role">AI Book Summarizer with Streaming Output</p>
-      <p class="stack"><i>Python, FastAPI, Gemini API, PyMuPDF, React, TypeScript</i></p>
-      <ul>
-        <li>
-          Built a FastAPI service that reads PDF, DOCX, EPUB and TXT books and splits them into chapters by detecting
-          document headings rather than cutting at a fixed page count.
-        </li>
-        <li>
-          Streamed chapter summaries, key insights and flashcards from the Gemini API to a React interface as they are
-          written, with automatic fallback to another model if a response fails mid-stream.
-        </li>
-      </ul>
-    </div>
-
-    <div class="entry">
-      <p class="role">AI-Powered Structural Crack Severity Detection</p>
-      <p class="stack"><i>Python, TensorFlow, CNN, OpenCV, Streamlit</i></p>
-      <ul>
-        <li>
-          Developed a CNN-based computer vision model, structured with object-oriented design, to classify structural
-          crack severity from uploaded images.
-        </li>
-        <li>
-          Built a Streamlit web application that predicts crack severity, estimates likely causes, and provides
-          AI-assisted preventive maintenance recommendations.
-        </li>
-      </ul>
-    </div>
+    <h2>Certifications</h2>
+    <p>IBM Generative AI with watsonx, VIT Chennai (2025)</p>
   </body>
 </html>
