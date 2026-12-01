@@ -85,10 +85,9 @@
     {
       "company": "Strategy Fox International Pvt. Ltd.",
       "url": "https://strategyfox.in",
-      "about": "A Bangalore studio that builds websites, SaaS products, internal tools and AI agents for D2C and retail brands.",
+      "about": "A studio that builds websites, SaaS products, internal tools and AI agents for D2C and retail brands.",
       "title": "AI & Software Engineering Intern",
       "period": "May 2026 to June 2026",
-      "location": "Remote / Bangalore",
       "points": [
         "Built a real time AI voice agent with ElevenLabs that held conversations with customers and took over follow up work the team used to do by hand.",
         "Connected those conversations to REST APIs using dynamic variables, so the agent could look up a customer's live order details in the middle of a call.",
