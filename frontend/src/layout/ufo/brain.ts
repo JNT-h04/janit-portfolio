@@ -36,11 +36,13 @@ export type Context = {
   topic?: string
   /** write-up sections of `topic` already quoted, so "tell me more" moves on */
   quoted?: string[]
+  /** the section NOVA just offered to talk about, so a plain "yes" knows what to say */
+  offer?: string
 }
 
 /** An action plus what NOVA should remember and offer next. */
-export type Reply = Action & { chips: string[]; topic?: string; quoted?: string[] }
-type Draft = Action & { topic?: string; quoted?: string[] }
+export type Reply = Action & { chips: string[]; topic?: string; quoted?: string[]; offer?: string }
+type Draft = Action & { topic?: string; quoted?: string[]; offer?: string }
 
 // ------------------------------------------------------------------ matching
 // Whole words by default, so "hi" doesn't fire on "hire". A trailing ~ marks a
@@ -127,11 +129,32 @@ export function aboutHim(text: string): string {
     .replace(/(^|[.!?]\s+)he\b/g, (_m, before: string) => `${before}He`)
 }
 
+// ------------------------------------------------------------------ variety
+// Several ways to say each thing, taken in turn, so asking twice never gets the
+// same sentence twice in a row. Every version says the same facts.
+const rotation = new Map<string, number>()
+
+export function vary(key: string, options: string[]): string {
+  const i = rotation.get(key) ?? 0
+  rotation.set(key, i + 1)
+  return options[i % options.length]
+}
+
+/** Start every phrasing from its first version again (for tests). */
+export const resetVariety = () => rotation.clear()
+
+/** "AI Meeting Assistant" -> "AI meeting assistant": lower case, acronyms kept. */
+const inSentence = (title: string) => title.split(' ').map((w) => (/^[A-Z]{2,}/.test(w) ? w : w.toLowerCase())).join(' ')
+
 /** What NOVA says about the missions as a whole. */
 function missionsLine(): string {
-  const n = PROJECTS.length
-  const names = PROJECTS.map((p) => SPOKEN_NAME[p.slug] ?? p.title.toLowerCase())
-  return `He has built ${(NUMBER_WORDS[n] ?? String(n)).toLowerCase()} projects: ${andList(names)}. Pick any one and I'll tell you about it.`
+  const n = (NUMBER_WORDS[PROJECTS.length] ?? String(PROJECTS.length)).toLowerCase()
+  const list = andList(PROJECTS.map((p) => SPOKEN_NAME[p.slug] ?? p.title.toLowerCase()))
+  return vary('missions', [
+    `He has built ${n} projects: ${list}. Pick any one and I'll tell you about it.`,
+    `There are ${n} projects here: ${list}. If you only have a minute, start with ECHO.`,
+    `${n.charAt(0).toUpperCase() + n.slice(1)} projects so far: ${list}. Which one sounds interesting?`,
+  ])
 }
 
 // ------------------------------------------------------------------ project Q&A
@@ -142,16 +165,18 @@ const STOP = new Set(
 // A kind of question points at the sections that usually answer it.
 const HINTS: [RegExp, string[]][] = [
   [has('why not accura~', 'not accura~', 'accuracy mean~', 'why is accuracy'), ['why accuracy is the wrong measure']],
-  [has('accura~', 'score~', 'good', 'well', 'perform~', 'result~', 'percent', 'precise'), ['results', 'results on meetings it had never seen', 'how it was tested']],
+  [has('accura~', 'score~', 'good', 'well', 'perform~', 'result~', 'percent', 'precise', 'metric~', 'number~', 'benchmark~', 'evaluat~', 'how did (it|he) do'), ['results', 'results on meetings it had never seen', 'how it was tested']],
   [has('won', 'win~', 'best', 'beat'), ['what worked', 'results', 'results on meetings it had never seen']],
-  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~ with', 'trust', 'caveat~', 'fake', 'honest~', 'downside~'), ['limits', 'where gemini is still better']],
+  [has('catch', 'limit~', 'weak~', 'wrong', 'fail~', 'bad', 'problem~ with', 'trust', 'caveat~', 'fake', 'honest~', 'downside~', 'drawback~', 'cons', 'shortcoming~', 'challeng~', 'hardest', 'difficult~'), ['limits', 'where gemini is still better']],
   [has('not work', "didn't work", 'did not', 'failed'), ['what did not work', 'what did not']],
   [has('chang~', 'revis~', 'bug~', 'fix~', 'version', 'improv~', 'mistake~'), ['what i changed and why']],
   [has('key', 'privacy', 'private', 'safe', 'secret~', 'token'), ['keeping the key safe']],
   [has('label~', 'annotat~', 'cluster~'), ['where the severity labels came from']],
   [has('data~', 'train~', 'images', 'split', 'leak~'), ['data', 'how it was tested', 'where the severity labels came from', 'how it works']],
   [has('how (do|does|did)', 'work~', 'pipeline', 'process~', 'architecture'), ['how it works', 'checked by code, not trusted']],
-  [has('purpose', 'solve~', 'point of', 'what is it for', 'what does it do'), ['the problem']],
+  [has('purpose', 'solve~', 'point of', 'what is it for', 'what does it do', 'why (did he )?build', 'motivat~', 'use case~', 'who is it for'), ['the problem']],
+  [has('fast', 'speed', 'latency', 'real time', 'cpu', 'gpu', 'memory', 'hardware', 'host~', 'deploy~'), ['speed and hosting', 'how it works']],
+  [has('test~', 'validat~', 'held out', 'unseen'), ['how it was tested', 'results on meetings it had never seen', 'results']],
   [has('speaker~', 'who said', 'names', 'verif~', 'check~'), ['checked by code, not trusted']],
   [has('engineer~', 'safety', 'advice'), ['limits']],
 ]
@@ -190,32 +215,95 @@ export const brief = (s: string, n = 2) => s.split(/(?<=[.!?])\s+/).slice(0, n).
 export const quoteOf = (s: WriteUpSection) => aboutHim(brief(text(s)))
 
 /** How NOVA leads into each kind of section, the way a person would. {P} is the project. */
-const LEADS: Record<string, string> = {
-  'the problem': "Here's the problem he set out to solve with {P}.",
-  'how it works': "Here's how {P} works.",
-  'checked by code, not trusted': 'He built checks into {P} so it cannot invent anything.',
-  'results on meetings it had never seen': 'He tested {P} on meetings it had never seen.',
-  results: "Here's how {P} did.",
-  'where gemini is still better': 'To be fair, Gemini still does some things better.',
-  'what i changed and why': 'He fixed something important in {P}.',
-  'speed and hosting': "Here's how fast {P} runs.",
-  limits: '{P} does have some limits.',
-  'how it was tested': "Here's how he tested {P}.",
-  'why accuracy is the wrong measure': "Accuracy is misleading here, and here's why.",
-  'what did not work': 'Not everything worked out.',
-  'what did not': 'Not everything worked out.',
-  'the threshold is a business decision': 'He treats the alert threshold as a business decision.',
-  data: "Here's the data behind {P}.",
-  'what worked': "Here's what worked best.",
-  'where the severity labels came from': "Here's where the severity labels came from.",
-  'keeping the key safe': 'He made sure your API key stays safe.',
+const LEADS: Record<string, string[]> = {
+  'the problem': ["Here's the problem he set out to solve with {P}.", 'He built {P} for a simple reason.', 'It started with a real problem.'],
+  'how it works': ["Here's how {P} works.", "Sure, here's what happens inside {P}.", 'Under the hood, {P} works in a few steps.'],
+  'checked by code, not trusted': ['He built checks into {P} so it cannot invent anything.', "This is the part he's proudest of."],
+  'results on meetings it had never seen': ['He tested {P} on meetings it had never seen.'],
+  results: ["Here's how {P} did.", 'The results are solid.', 'Here are the numbers.'],
+  'where gemini is still better': ['To be fair, Gemini still does some things better.', "{P} doesn't win everything."],
+  'what i changed and why': ['He fixed something important in {P}.', 'This bug was a hard one to spot.'],
+  'speed and hosting': ["Here's how fast {P} runs.", 'It runs on modest hardware.'],
+  limits: ['{P} does have some limits.', "It isn't perfect, and he says so.", 'There are a few catches.'],
+  'how it was tested': ["Here's how he tested {P}.", 'He tested it the way it would really be used.'],
+  'why accuracy is the wrong measure': ["Accuracy is misleading here, and here's why.", "Here's why accuracy doesn't tell you much for {P}."],
+  'what did not work': ['Not everything worked out.', 'Some ideas failed, which is useful to know too.'],
+  'what did not': ['Not everything worked out.', 'A few things surprised him.'],
+  'the threshold is a business decision': ['He treats the alert threshold as a business decision.'],
+  data: ["Here's the data behind {P}.", 'It all starts with the data.'],
+  'what worked': ["Here's what worked best.", 'Here is which model came out on top.'],
+  'where the severity labels came from': ["Here's where the severity labels came from.", 'The labels took some creativity.'],
+  'keeping the key safe': ['He made sure your API key stays safe.', 'Your key is safe with it.'],
+}
+
+/** About three sentences: enough to answer properly, short enough to listen to. */
+function fuller(s: WriteUpSection): string {
+  const three = brief(text(s), 3)
+  return aboutHim(three.length <= 420 ? three : brief(text(s), 2))
 }
 
 /** A section as NOVA says it: a short lead in, then the quote. */
 export function answerFrom(slug: string, s: WriteUpSection): string {
   if (s.say) return s.say
-  const lead = (LEADS[s.heading.toLowerCase()] ?? `${aboutHim(s.heading)}.`).replace('{P}', project(slug).codename)
-  return `${lead} ${quoteOf(s)}`
+  const h = s.heading.toLowerCase()
+  const lead = (LEADS[h] ? vary(`lead:${h}`, LEADS[h]) : `${aboutHim(s.heading)}.`).replace('{P}', project(slug).codename)
+  return `${lead} ${fuller(s)}`
+}
+
+// What to offer next about a project, most interesting first, and how to say it.
+const OFFER_ORDER = [
+  'results on meetings it had never seen', 'results', 'what worked', 'how it works', 'what i changed and why',
+  'checked by code, not trusted', 'the problem', 'how it was tested', 'where the severity labels came from',
+  'why accuracy is the wrong measure', 'keeping the key safe', 'limits', 'where gemini is still better',
+  'what did not work', 'what did not', 'data', 'speed and hosting', 'the threshold is a business decision',
+]
+const OFFER_WORDS: Record<string, string> = {
+  'the problem': 'why he built it',
+  'how it works': 'how it works',
+  'checked by code, not trusted': 'how it avoids making things up',
+  'results on meetings it had never seen': 'how well it did',
+  results: 'how well it did',
+  'where gemini is still better': 'where Gemini still does better',
+  'what i changed and why': 'about the bug he fixed',
+  'speed and hosting': 'how fast it runs',
+  limits: 'about its limits',
+  'how it was tested': 'how he tested it',
+  'why accuracy is the wrong measure': 'why accuracy is misleading here',
+  'what did not work': "what didn't work",
+  'what did not': "what didn't work",
+  'the threshold is a business decision': 'how he picked the alert threshold',
+  data: 'about the data behind it',
+  'what worked': 'which model won',
+  'where the severity labels came from': 'where the labels came from',
+  'keeping the key safe': 'how it keeps your API key safe',
+}
+
+/** An answer about a project, ending with an offer of the next thing worth hearing. */
+function withOffer(slug: string, say: string, quoted: string[]): Draft {
+  const rank = (s: WriteUpSection) => {
+    const i = OFFER_ORDER.indexOf(s.heading.toLowerCase())
+    return i === -1 ? OFFER_ORDER.length : i
+  }
+  const next = (WRITEUPS[slug] ?? []).filter((s) => !quoted.includes(s.heading)).sort((a, b) => rank(a) - rank(b))[0]
+  if (!next) return { kind: 'say', say, topic: slug, quoted }
+  const what = OFFER_WORDS[next.heading.toLowerCase()] ?? next.heading.toLowerCase()
+  const ask = vary('offer', [`Want to hear ${what}?`, `I can also tell you ${what}.`, `Should I tell you ${what}?`])
+  return { kind: 'say', say: `${say} ${ask}`, topic: slug, quoted, offer: next.heading }
+}
+
+/** A project in a few sentences: what it is, what it does and how it did. */
+function overview(slug: string): Draft {
+  const p = project(slug)
+  const result = (WRITEUPS[slug] ?? []).find((s) =>
+    ['results on meetings it had never seen', 'results', 'what worked'].includes(s.heading.toLowerCase()),
+  )
+  const name = inSentence(p.title)
+  const intro = vary('overview', [`${p.codename} is his ${name} project.`, `Sure. ${p.codename} is his ${name} project.`, `Here's ${p.codename}, his ${name} project.`])
+  // "Turns a recording into…" reads as a fragment after the intro; "It turns…" does not
+  const tagline = p.tagline.replace(/^([A-Z][a-z]+s)(?= (a|an|the) )/, (w) => `It ${w.toLowerCase()}`)
+  const parts = [intro, tagline]
+  if (result) parts.push(result.say ?? aboutHim(brief(text(result), 2)))
+  return withOffer(slug, parts.join(' '), result ? [result.heading] : [])
 }
 
 // "how accurate is it", "what did not work": a question about a project
@@ -246,10 +334,45 @@ const RULES: Rule[] = [
   { words: has('mute', 'voice off', 'turn off (the )?voice', 'no voice', 'no sound'), act: () => ({ kind: 'voice', on: false, say: "Okay, voice off. I'll just type from now on." }) },
   { words: has('unmute', 'voice on', 'turn on (the )?voice', 'speak', 'talk out loud', 'read (it )?(out|aloud)', 'out loud'), act: () => ({ kind: 'voice', on: true, say: "Sure, I'll read my answers out loud." }) },
   { words: has('bye', 'goodbye', 'hide', 'go away', 'dismiss', 'close', 'cloak', 'leave'), act: () => ({ kind: 'hide', say: "Okay, I'll get out of your way. Click the NOVA button or press N when you need me." }) },
-  { words: has('thanks', 'thank you', 'thx', 'cool', 'nice', 'awesome', 'great'), act: () => ({ kind: 'say', say: "You're welcome!" }) },
+  // "yes" or "no" to the follow-up NOVA just offered
+  {
+    words: /^\s*(yes|yeah|yep|yup|sure|ok|okay|please|go ahead|do it|tell me|of course|definitely|sounds good|go for it)\b[\s,.!]*(please|sure|tell me|go ahead|thanks|thank you)?[\s,.!]*$/i,
+    act: (_t, _p, ctx) => {
+      if (!ctx.offer || !ctx.topic) return undefined
+      const s = (WRITEUPS[ctx.topic] ?? []).find((x) => x.heading === ctx.offer)
+      if (!s) return undefined
+      return withOffer(ctx.topic, answerFrom(ctx.topic, s), [...(ctx.quoted ?? []), s.heading])
+    },
+  },
+  {
+    words: /^\s*(no|nope|nah|not now|no thanks|maybe later|i'm good|im good)\b[\s,.!]*(thanks|thank you)?[\s,.!]*$/i,
+    act: (_t, _p, ctx) =>
+      ctx.offer
+        ? { kind: 'say', say: vary('no', ['No problem. Ask me anything else.', 'Sure. What else would you like to know?', 'Okay! Anything else about his work?']) }
+        : undefined,
+  },
+  { words: has('thanks', 'thank you', 'thx', 'cool', 'nice', 'awesome', 'great'), act: () => ({ kind: 'say', say: vary('thanks', ["You're welcome!", 'Happy to help!', "Anytime. Anything else you'd like to know?"]) }) },
+  { words: has('how are you', 'how is it going', "how's it going", 'hows it going', "what's up", 'whats up'), act: () => ({ kind: 'say', say: vary('how-are-you', ["Doing great, thanks for asking! What would you like to know about Janit's work?", "All good here. Want to hear about one of his projects?"]) }) },
   { words: has('tour', 'show me around', 'guide me', 'walk me through'), act: () => ({ kind: 'tour', say: "Sure, let me show you around. It only takes thirty seconds." }) },
   { words: has('help', 'what can you', 'commands', 'options', 'what do you do', 'how do i use you'), act: () => ({ kind: 'say', say: 'I can tell you about any of his projects, like how accurate it is or what the catch is. I can also take you to the next project, open his code on GitHub, download his résumé, open the terminal or take you to the contact form.' }) },
   { words: has('who are you', 'your name', 'what are you', 'nova', 'are you (an? )?(ai|bot|robot|real)'), act: () => ({ kind: 'say', say: "I'm NOVA, Janit's assistant. I can tell you about his projects, his internship and his skills, and everything I say comes straight from this site." }) },
+
+  // questions about Janit himself
+  { words: has('why (should|would) (i|we|you) hire', 'why him', 'strength~', 'good at', 'best at', 'stand out', 'what makes him'), act: (_t, p) => ({ kind: 'say', say: strengthsLine(p) }) },
+  {
+    words: has('best project', 'favou?rite', 'most impressive', 'strongest project', 'which (project|one) should', 'where should i start'),
+    act: () =>
+      withOffer(
+        'meeting-assistant',
+        vary('best', [
+          'If you only look at one, make it ECHO. On meetings it had never seen, it credited 99.0% of words to the right speaker, against 81.6% for Google Gemini.',
+          "ECHO is the one to see. It turns meeting recordings into minutes, and it beat Google Gemini at working out who said what, 99.0% against 81.6%.",
+        ]),
+        ['Results on meetings it had never seen'],
+      ),
+  },
+  { words: has('where is he from', 'where does he live', 'where is he based', 'hometown', 'location', 'which city'), act: (_t, p) => ({ kind: 'say', say: `He's from ${p?.location.split(',')[0] ?? 'Salem'}, in Tamil Nadu, India, and studies at VIT Chennai.` }) },
+  { words: has('hobb~', 'free time', 'fun fact', 'personal life', 'how old', 'girlfriend', 'married', 'salary'), act: () => ({ kind: 'say', say: "I only know about his work, so I'll leave that one to him. Ask me about his projects, skills or internship instead." }) },
 
   // there are no live demos: say so, and point at what there is instead
   {
@@ -303,20 +426,41 @@ const RULES: Rule[] = [
     act: (_t, _p, ctx) => {
       if (!ctx.topic) return undefined
       const quoted = ctx.quoted ?? []
-      const s = bestNote(ctx.topic, '', quoted)
+      // the section NOVA just offered comes first, then the next best one
+      const offered = ctx.offer ? (WRITEUPS[ctx.topic] ?? []).find((x) => x.heading === ctx.offer && !quoted.includes(x.heading)) : undefined
+      const s = offered ?? bestNote(ctx.topic, '', quoted)
       if (!s) return { kind: 'say', say: `That's everything I know about ${project(ctx.topic).codename}. Want to hear about another project?`, topic: ctx.topic, quoted }
-      return { kind: 'say', say: answerFrom(ctx.topic, s), topic: ctx.topic, quoted: [...quoted, s.heading] }
+      return withOffer(ctx.topic, answerFrom(ctx.topic, s), [...quoted, s.heading])
+    },
+  },
+  // "explain it", "what is this", "tell me about ECHO": the project in a few sentences
+  {
+    words: has('explain', 'describe', 'overview', 'summary of', 'sum (it|this) up', 'in short', 'tl;?dr', 'what is (it|this)', "what's (it|this)", 'whats (it|this)', 'what does (it|this) do', 'tell me about', 'about (this|the) project'),
+    act: (t, _p, ctx) => {
+      if (HINTS.some(([re]) => re.test(t))) return undefined // a specific question: answered below
+      let slug = projectIn(t)
+      if (!slug) {
+        if (/\b(him|his|janit|yourself|you|internship|skills?|education)\b/i.test(t)) return undefined
+        slug = ctx.page ?? ctx.topic
+      }
+      return slug ? overview(slug) : undefined
     },
   },
   {
     words: QUESTION,
     act: (t, _p, ctx) => {
-      // "how accurate is it" on a project page means that project
-      const slug = projectIn(t) ?? (ABOUT_THE_PROJECT.test(t) ? ctx.page ?? ctx.topic : undefined)
+      // "how accurate is it" or "what are the drawbacks" on a project page means that project
+      const aboutJanit = /\b(him|his|janit|contact|hire|email|r[eé]sum[eé])\b/i.test(t)
+      const aboutIt = ABOUT_THE_PROJECT.test(t) || (!aboutJanit && HINTS.some(([re]) => re.test(t)))
+      const slug = projectIn(t) ?? (aboutIt ? ctx.page ?? ctx.topic : undefined)
       if (!slug) return undefined
       const s = bestNote(slug, t)
       if (!s) return undefined
-      return { kind: 'say', say: answerFrom(slug, s), topic: slug, quoted: [s.heading] }
+      let say = answerFrom(slug, s)
+      // asked about another project than the one on screen: say which one
+      const name = project(slug).codename
+      if (slug !== ctx.page && !say.includes(name)) say = `For ${name}, ${say.charAt(0).toLowerCase()}${say.slice(1)}`
+      return withOffer(slug, say, [s.heading])
     },
   },
 
@@ -339,10 +483,10 @@ const RULES: Rule[] = [
   { words: has('skill~', 'stack', 'tech~', 'language~', 'loadout', 'tool~', 'know'), act: (_t, p) => ({ kind: 'goto', section: 'loadout', say: skillsLine(p) }) },
   { words: has('experience~', 'intern~', 'job~', 'worked', 'compan~'), act: (_t, p) => ({ kind: 'goto', section: 'experience', say: experienceLine(p) }) },
   { words: has('stud~', 'college', 'university', 'education', 'cgpa', 'gpa', 'degree', 'vit', 'grade~'), act: (_t, p) => ({ kind: 'goto', section: 'operator', say: educationLine(p) }) },
-  { words: has('contact~', 'hire', 'hiring', 'email~', 'mail', 'reach', 'message', 'talk to him', 'available', 'open to'), act: () => ({ kind: 'goto', section: 'contact', say: "Here's how to reach him. The form opens your own mail app with your message already written in." }) },
+  { words: has('contact~', 'hire', 'hiring', 'email~', 'mail', 'reach', 'message', 'talk to him', 'available', 'open to'), act: () => ({ kind: 'goto', section: 'contact', say: vary('contact', ["Here's how to reach him. The form opens your own mail app with your message already written in.", "He's open to AI/ML internships and new grad roles. This form opens your mail app with your message ready to send.", 'Happy to connect you. Write your message here and it opens in your own mail app.']) }) },
   { words: has('who', 'about', 'janit', 'operator', 'him'), act: (_t, p) => ({ kind: 'goto', section: 'operator', say: aboutLine(p) }) },
   { words: has('home', 'top', 'beginning', 'start'), act: () => ({ kind: 'goto', section: 'top', say: 'Taking you back to the top.' }) },
-  { words: has('hi', 'hello', 'hey', 'yo', 'sup', 'greetings'), act: () => ({ kind: 'say', say: "Hi there! I'm NOVA, Janit's assistant. Ask me about his work, or say tour and I'll show you around." }) },
+  { words: has('hi', 'hello', 'hey', 'yo', 'sup', 'greetings'), act: () => ({ kind: 'say', say: vary('hi', ["Hi there! I'm NOVA, Janit's assistant. Ask me about his work, or say tour and I'll show you around.", "Hello! I can tell you about any of Janit's projects, his internship or his skills.", "Hey! Ask me anything about Janit's work. Not sure where to start? Try asking about ECHO."]) }) },
 ]
 
 function openProject(slug: string): Draft {
@@ -376,18 +520,35 @@ function educationLine(p: Profile | null) {
 function aboutLine(p: Profile | null) {
   if (!p) return 'Janit builds machine learning projects end to end.'
   const role = p.role.replace(/Engineer/, 'engineer')
-  return `${p.name} is ${/^[aeiou]/i.test(role) ? 'an' : 'a'} ${role} from ${p.location.split(',')[0]}. ${aboutHim(p.tagline)}`
+  const who = `${p.name} is ${/^[aeiou]/i.test(role) ? 'an' : 'a'} ${role} from ${p.location.split(',')[0]}, in his final year of Computer Science at VIT Chennai.`
+  const focus = p.about[1] ? ` ${aboutHim(brief(p.about[1], 1))}` : ''
+  return vary('about', [`${who} ${aboutHim(p.tagline)}${focus}`, `${who}${focus} ${aboutHim(p.tagline)}`])
+}
+
+/** Why he is worth a look: two of his highlights at a time, a different pair each time. */
+function strengthsLine(p: Profile | null) {
+  const h = p?.highlights ?? []
+  if (h.length < 2) return 'His projects say it best. Ask me about ECHO.'
+  const i = (rotation.get('strengths') ?? 0) * 2
+  rotation.set('strengths', (rotation.get('strengths') ?? 0) + 1)
+  const pair = [h[i % h.length], h[(i + 1) % h.length]].map((x) => aboutHim(x))
+  const intro = vary('strengths-intro', ['A few things stand out.', "Here's what he's strongest at.", 'Good question.'])
+  return `${intro} ${pair.join(' ')} His best proof is ECHO, which beat Google Gemini at working out who said what.`
 }
 
 /** What to do with a sentence, given where the visitor is. Always answers. */
 export function understand(input: string, profile: Profile | null, ctx: Context = {}): Reply {
   const said = input.trim()
-  const finish = (d: Draft): Reply => ({
-    ...d,
-    chips: chipsFor(d.kind === 'project' ? d.slug : ctx.page),
-    topic: d.topic ?? ctx.topic,
-    quoted: d.quoted ?? (d.topic && d.topic !== ctx.topic ? [] : ctx.quoted),
-  })
+  const finish = (d: Draft): Reply => {
+    const chips = chipsFor(d.kind === 'project' ? d.slug : ctx.page)
+    return {
+      ...d,
+      chips: d.offer ? ['Yes, tell me', ...chips].slice(0, 4) : chips,
+      topic: d.topic ?? ctx.topic,
+      quoted: d.quoted ?? (d.topic && d.topic !== ctx.topic ? [] : ctx.quoted),
+      offer: d.offer, // only for the very next message
+    }
+  }
   if (!said) return finish({ kind: 'say', say: "Sorry, I didn't catch that. Could you try again?" })
   for (const rule of RULES) {
     if (!rule.words.test(said)) continue
@@ -396,5 +557,12 @@ export function understand(input: string, profile: Profile | null, ctx: Context 
   }
   const near = projectIn(said)
   if (near) return finish(openProject(near))
-  return finish({ kind: 'say', say: "Sorry, I'm not sure about that one. Try one of these, or ask me about a project by name." })
+  return finish({
+    kind: 'say',
+    say: vary('fallback', [
+      "Sorry, I'm not sure about that one. Try one of these, or ask me about a project by name.",
+      "I don't have an answer for that, but I can tell you about his projects, skills or internship.",
+      "That one's outside what I know. Try asking how accurate a project is, or what the catch is.",
+    ]),
+  })
 }

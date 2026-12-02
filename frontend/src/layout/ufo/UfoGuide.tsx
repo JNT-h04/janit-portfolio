@@ -73,9 +73,19 @@ export default function UfoGuide() {
   // chips and the question box would cover the page the tip is about.
   const [compact, setCompact] = useState(false)
 
+  // The bubble's real height, so a long answer is never pushed below the screen.
+  const [bubbleH, setBubbleH] = useState(300)
+  const bubbleObserver = useRef<ResizeObserver | null>(null)
+  const bubbleRef = useCallback((el: HTMLDivElement | null) => {
+    bubbleObserver.current?.disconnect()
+    if (!el) return
+    bubbleObserver.current = new ResizeObserver(() => setBubbleH(el.offsetHeight))
+    bubbleObserver.current.observe(el)
+  }, [])
+
   const target = useRef<Element | null>(null)
   const stopListening = useRef<() => void>(() => {})
-  const memory = useRef<Pick<Context, 'topic' | 'quoted'>>({})
+  const memory = useRef<Pick<Context, 'topic' | 'quoted' | 'offer'>>({})
   const history = useRef<string[]>([])
   const historyAt = useRef(-1)
   const input = useRef<HTMLInputElement>(null)
@@ -273,7 +283,7 @@ export default function UfoGuide() {
     (r: Reply) => {
       setOfferTour(false)
       setStep(null)
-      memory.current = { topic: r.topic, quoted: r.quoted }
+      memory.current = { topic: r.topic, quoted: r.quoted, offer: r.offer }
       const opts = { chips: r.chips }
       switch (r.kind) {
         case 'goto': {
@@ -516,7 +526,7 @@ export default function UfoGuide() {
                 : {
                     left: bubbleLeft ? undefined : Math.min(pos.x + size.w + 10, window.innerWidth - 372),
                     right: bubbleLeft ? window.innerWidth - pos.x + 10 : undefined,
-                    top: Math.min(Math.max(pos.y - 20, 70), window.innerHeight - 300),
+                    top: Math.max(70, Math.min(pos.y - 20, window.innerHeight - bubbleH - 12)),
                   }
             }
             initial={{ opacity: 0, scale: 0.92, y: 6 }}
@@ -525,6 +535,7 @@ export default function UfoGuide() {
             transition={{ duration: reduced ? 0 : 0.18 }}
           >
             <div
+              ref={bubbleRef}
               onPointerEnter={keepOpen}
               onPointerDown={keepOpen}
               onFocus={keepOpen}
@@ -546,7 +557,10 @@ export default function UfoGuide() {
                 </span>
               </div>
 
-              <p className={`${mobile && compact ? 'text-[13px] ' : 'min-h-[3.5em] '}leading-relaxed text-text`} aria-live="polite">
+              <p
+                className={`${mobile && compact ? 'text-[13px] ' : 'min-h-[3.5em] '}${mobile ? 'max-h-[38vh]' : 'max-h-[calc(100vh-17rem)]'} overflow-y-auto leading-relaxed text-text`}
+                aria-live="polite"
+              >
                 {listening ? <span className="text-acid">{heard || 'listening…'}</span> : shown}
                 {!listening && typed < line.length && <span className="nova-caret">▌</span>}
               </p>

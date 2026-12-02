@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { PROFILE } from '../../data/profile'
 import { PROJECTS } from '../../data/projects'
 import { WRITEUPS } from '../../projects/writeups'
-import { aboutHim, answerFrom, bestNote, brief, chipsFor, projectIn, quoteOf, understand, type Context } from './brain'
+import { aboutHim, answerFrom, bestNote, brief, chipsFor, projectIn, quoteOf, resetVariety, understand, type Context } from './brain'
+
+// every test starts from the first phrasing of each answer
+beforeEach(resetVariety)
 
 const ask = (text: string, ctx: Context = {}) => understand(text, PROFILE, ctx)
 
@@ -246,5 +249,61 @@ describe('NOVA talks about Janit, never as him', () => {
   })
   it('the internship is told in the third person', () => {
     expect(ask('tell me about his internship', home).say).toMatch(/^He did an internship at Strategy Fox International as an AI & Software Engineering Intern/)
+  })
+})
+
+describe('NOVA sounds like a person, not a fixed script', () => {
+  it('asking the same thing twice gets a different wording', () => {
+    const first = ask('hi').say
+    const second = ask('hi').say
+    expect(second).not.toBe(first)
+  })
+  it('a project answer offers what to hear next, and "yes" answers it', () => {
+    const r = ask('how accurate is it?', onEcho)
+    expect(r.offer).toBeTruthy()
+    expect(r.chips[0]).toBe('Yes, tell me')
+    const next = ask('yes', { ...onEcho, topic: r.topic, quoted: r.quoted, offer: r.offer })
+    expect(next.quoted).toContain(r.offer)
+    expect(next.say).not.toBe(r.say)
+  })
+  it('"no" to an offer is polite and offers nothing more', () => {
+    const r = ask('how accurate is it?', onEcho)
+    const no = ask('no thanks', { ...onEcho, topic: r.topic, quoted: r.quoted, offer: r.offer })
+    expect(no.kind).toBe('say')
+    expect(no.offer).toBeUndefined()
+  })
+  it('"yes" with nothing offered is not mistaken for an answer', () => {
+    expect(ask('yes', onEcho).say).not.toMatch(/99\.0%/)
+  })
+  it('"explain it" gives the whole project in a few sentences', () => {
+    const r = ask('explain it', onEcho)
+    expect(r.say).toMatch(/ECHO, his AI meeting assistant project|ECHO is his AI meeting assistant project/)
+    expect(r.say).toMatch(/99\.0%/)
+  })
+  it('"tell me about sentinel" from the home page explains it without leaving', () => {
+    const r = ask('tell me about sentinel', home)
+    expect(r.kind).toBe('say')
+    expect(r.say).toMatch(/SENTINEL/)
+    expect(r.say).toMatch(/90% precision/)
+  })
+  it('"tell me about his internship" still talks about the internship', () => {
+    expect(ask('tell me about his internship', home).say).toMatch(/Strategy Fox/)
+  })
+  it('"why should I hire him" answers from his highlights, in the third person', () => {
+    const say = ask('why should I hire him?', home).say
+    expect(say).toMatch(/ECHO/)
+    expect(say).not.toMatch(/\b(I've|I'm|my)\b/)
+  })
+  it('"what is his best project" recommends ECHO and offers more', () => {
+    const r = ask("what's his best project?", home)
+    expect(r.say).toMatch(/ECHO/)
+    expect(r.offer).toBeTruthy()
+  })
+  it('new ways of asking land on the right section', () => {
+    expect(ask('what are the drawbacks?', onSentinel).say).toMatch(/two days|74 test frauds/)
+    expect(ask('how fast is it?', onEcho).say).toMatch(/CPU cores|speed of the recording/)
+  })
+  it('a question about another project says which project it means', () => {
+    expect(ask('how accurate is fracture', onEcho).say).toMatch(/FRACTURE/)
   })
 })

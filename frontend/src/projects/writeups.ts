@@ -108,6 +108,7 @@ const SENTINEL: Section[] = [
   },
   {
     heading: 'Results',
+    say: 'He tested SENTINEL on the latest 56,746 transactions, which it never saw in training. The chosen XGBoost model caught 56 of the 74 frauds with 90% precision, a PR-AUC of 0.798, and stopped 66% of the fraud amount.',
     body: [
       'The chosen model is XGBoost with a square root class weight, picked on the validation period and then run once on the test period, which holds the latest 56,746 transactions and 74 frauds. It raises about 62 alerts, 56 of them real fraud, so it catches 56 of the 74 frauds with 90% precision and stops 66% of the fraud amount. All numbers are the mean of five seeds.',
     ],
