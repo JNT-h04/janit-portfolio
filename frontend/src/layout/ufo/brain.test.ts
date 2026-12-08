@@ -137,11 +137,16 @@ describe('answers come from the write-ups, never invented', () => {
   it('"how accurate is it" on FRACTURE quotes the real validation number', () => {
     const r = ask('how accurate is it?', onFracture)
     expect(r.kind).toBe('say')
-    expect(r.say).toContain('96.9%')
+    expect(r.say).toContain('96.4%')
     expect(r.topic).toBe('crack-severity')
   })
   it('"where did the labels come from" on FRACTURE explains the clustering', () => {
     expect(ask('Where did the labels come from?', onFracture).say).toMatch(/cluster|PCA|myself/i)
+  })
+  it('"did he fix any bugs" on FRACTURE explains the class-weight fix in the third person', () => {
+    const say = ask('did he fix any bugs?', onFracture).say ?? ''
+    expect(say).toMatch(/class weights|weight/i)
+    expect(say).not.toMatch(/\bI\b/)
   })
   it('"how accurate is it" on ECHO quotes the held out results', () => {
     expect(ask('how accurate is it?', onEcho).say).toMatch(/99\.0%/)

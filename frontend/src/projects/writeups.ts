@@ -217,7 +217,7 @@ const FRACTURE: Section[] = [
   {
     heading: 'How it works',
     body: [
-      'A ResNet50 that starts from ImageNet weights is fine tuned end to end to sort a photo into four classes. These are no crack, minor, moderate and severe. It was trained for 12 epochs on 30,015 images from the Concrete Crack Images for Classification dataset, with class weights to make up for the rarer classes.',
+      'A ResNet50 that starts from ImageNet weights is fine tuned end to end to sort a photo into four classes. These are no crack, minor, moderate and severe. It was trained for 12 epochs on 30,000 images from the Concrete Crack Images for Classification dataset, with class weights that make the rarer classes count for more.',
       'The intensity, age and cause estimates come from classic computer vision rather than from the network. Canny edges, crack width and length, edge density and Hough line angles feed a set of hand written rules. A Streamlit app ties both parts together.',
     ],
   },
@@ -230,24 +230,31 @@ const FRACTURE: Section[] = [
   {
     heading: 'Results',
     body: [
-      'The model reaches 96.9% accuracy on a validation set of 6,003 images. Minor cracks are the weakest class because they are also the rarest, with only 302 validation images.',
+      'The model reaches 96.4% accuracy on a validation set of 6,000 images, and it finds 89% of the minor cracks and 95% of the severe ones. Most of its mistakes are between minor and moderate, the two classes whose boundary is the least sharp.',
     ],
     table: {
-      caption: 'Validation set, 6,003 images',
+      caption: 'Validation set, 6,000 images',
       head: ['Class', 'Images', 'Precision', 'Recall'],
       rows: [
-        ['No crack', '3,024', '1.00', '1.00'],
-        ['Minor', '302', '0.96', '0.73'],
-        ['Moderate', '1,997', '0.93', '0.98'],
-        ['Severe', '680', '0.96', '0.90'],
+        ['No crack', '3,016', '1.00', '1.00'],
+        ['Minor', '302', '0.75', '0.89'],
+        ['Moderate', '1,997', '0.97', '0.93'],
+        ['Severe', '685', '0.91', '0.95'],
       ],
     },
+  },
+  {
+    heading: 'What I changed and why',
+    body: [
+      'The first version built its class weights in the order the operating system listed the folders, but Keras numbers the classes alphabetically. Every weight landed on the wrong class, and minor cracks, the rarest class, got the smallest weight instead of the largest.',
+      'I fixed the order, added a check that recounts each class folder by name before training, and retrained. Minor recall rose from 0.73 to 0.89 and severe recall from 0.90 to 0.95. In exchange minor precision fell from 0.96 to 0.75 and accuracy from 96.9% to 96.4%, because the model now calls some moderate cracks minor. For an inspection aid, missing a crack is the worse mistake, so the fixed model is the better one.',
+    ],
   },
   {
     heading: 'Limits',
     warn: true,
     body: [
-      'The 96.9% is measured on a random validation split, not a separate test set, so it is an optimistic figure. Because the severity labels come from clusters of ResNet50 features, it measures how well the model reproduces those clusters rather than an engineer’s judgement, and the line between minor and moderate is approximate. The age and cause rules are a rough guide only. The model was trained on bare concrete, so painted walls, asphalt or unusual lighting can fool it. For a real crack, ask a civil engineer.',
+      'The 96.4% is measured on a random validation split, not a separate test set, so it is an optimistic figure. Because the severity labels come from clusters of ResNet50 features, it measures how well the model reproduces those clusters rather than an engineer’s judgement, and the line between minor and moderate is approximate. The age and cause rules are a rough guide only. The model was trained on bare concrete, so painted walls, asphalt or unusual lighting can fool it. For a real crack, ask a civil engineer.',
     ],
   },
 ]
