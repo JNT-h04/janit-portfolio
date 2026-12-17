@@ -143,10 +143,29 @@ const SENTINEL: Section[] = [
     ],
   },
   {
+    heading: 'Part 2: does knowing the card help?',
+    say: 'He repeated the study on IEEE-CIS, 590,540 online transactions where each card can be rebuilt. How the card usually spends added almost nothing, but its confirmed fraud history, seen only after a 30 day delay, lifted test PR-AUC from 0.506 to 0.633.',
+    body: [
+      'The ULB data has no card ID, so I repeated the study on the IEEE-CIS dataset of 590,540 real online transactions, 3.5% of them fraud. Cards are not named there either, but one can be rebuilt from the card number group, the billing region and the day the card was first used. Every card feature looks only at that card’s earlier transactions, and unit tests check that nothing leaks from the future.',
+      'Features about how the card usually spends, such as how often it was used in the last hour, day and week, whether the amount is unusual for it and whether the email or device is new, added almost nothing, because Vesta’s own 368 engineered columns already describe card behaviour. What helped was the card’s confirmed fraud history, counting only transactions at least 30 days old because banks learn about fraud weeks late. On the latest six weeks, with 4,064 frauds, it caught 435 more frauds and raised 218 fewer false alarms.',
+    ],
+    table: {
+      caption: 'IEEE-CIS held out test period, XGBoost, mean of 5 seeds',
+      head: ['Features', 'Precision', 'Recall', 'PR-AUC'],
+      rows: [
+        ['Vesta’s 431 columns', '0.57', '0.45', '0.506'],
+        ['Plus how the card spends', '0.56', '0.45', '0.509'],
+        ['Plus the card’s fraud history', '0.66', '0.55', '0.633'],
+      ],
+      shipped: 2,
+    },
+  },
+  {
     heading: 'Limits',
     warn: true,
     body: [
-      'The dataset covers two days of European card transactions with its features hidden behind PCA, and it has no card or customer ID, so the strongest real fraud signals such as per card spending patterns cannot be built. With only 74 test frauds the estimate is uncertain, and the 95% interval on PR-AUC runs from 0.71 to 0.88.',
+      'The ULB dataset covers two days of European card transactions with its features hidden behind PCA and no card ID. With only 74 test frauds the estimate is uncertain, and the 95% interval on PR-AUC runs from 0.71 to 0.88.',
+      'In IEEE-CIS, once a card has a chargeback, Vesta also marks its later linked transactions as fraud. Part of the fraud history gain therefore comes from how the data was labelled, so a real system would likely see a smaller one.',
     ],
   },
 ]

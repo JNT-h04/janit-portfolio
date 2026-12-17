@@ -32,7 +32,7 @@ export const PROJECTS: Project[] = [
     codename: 'SENTINEL',
     title: 'Credit Card Fraud Detection',
     tagline:
-      'Boosted tree models that flag fraud in 284,807 card transactions, tested on a later time period the way a fraud team would test them and judged on precision and recall.',
+      'Boosted tree models that flag card fraud, tested on a later time period the way a fraud team would test them. A second study on 590,540 transactions shows what knowing the card adds.',
     stack: ['XGBoost', 'LightGBM', 'scikit-learn', 'pandas'],
     threat: 'LOW',
     repo: 'https://github.com/JNT-h04/fraud-detection-xgboost-lightgbm',
